@@ -1,4 +1,5 @@
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
+import { Lost } from '../components/Lost'
 import { CharacterSections } from '../components/CharacterSections'
 import { DataNotices } from '../components/Notices'
 import { UpdatedAt } from '../components/UpdatedAt'
@@ -69,15 +70,14 @@ function CharacterPage() {
 function NotFound() {
   const { slug } = Route.useParams()
   return (
-    <main className="page prose">
-      <h1>Karaktären finns inte</h1>
+    <Lost>
       <p>
-        Det finns ingen sida för <strong>{slug.replace(/-/g, ' ')}</strong>. Bara guildmedlemmar får en sida.
+        Karaktären finns inte. Det finns ingen sida för <strong>{slug.replace(/-/g, ' ')}</strong>. Bara guildmedlemmar får en sida.
         Nya medlemmar dyker upp inom en timme, när de har nått level 10 och loggat ut minst en gång.
       </p>
       <p>
         <Link to="/roster">Tillbaka till rostern</Link>
       </p>
-    </main>
+    </Lost>
   )
 }

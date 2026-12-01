@@ -1,4 +1,5 @@
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
+import { Lost } from '../components/Lost'
 import { getPost } from '../lib/news'
 import { formatDate } from '../lib/format'
 
@@ -11,12 +12,11 @@ export const Route = createFileRoute('/news/$slug')({
   head: ({ loaderData }) => ({ meta: [{ title: loaderData?.title ?? 'Nyheter' }] }),
   component: Post,
   notFoundComponent: () => (
-    <main className="page prose">
-      <h1>Inlägget finns inte</h1>
+    <Lost>
       <p>
-        Se <Link to="/news">alla nyheter</Link>.
+        Inlägget finns inte. Se <Link to="/news">alla nyheter</Link>.
       </p>
-    </main>
+    </Lost>
   ),
 })
 

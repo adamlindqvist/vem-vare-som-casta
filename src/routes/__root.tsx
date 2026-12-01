@@ -2,6 +2,7 @@
 import { HeadContent, Link, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { Crest } from '../components/Crest'
+import { Lost } from '../components/Lost'
 import { guildConfig } from '../guild.config'
 import css from '../styles.css?url'
 
@@ -28,12 +29,11 @@ export const Route = createRootRoute({
   shellComponent: Shell,
   component: Layout,
   notFoundComponent: () => (
-    <div className="page prose">
-      <h1>Sidan finns inte</h1>
+    <Lost>
       <p>
-        Den sidan finns inte. Gå tillbaka till <Link to="/roster">rostern</Link> eller <Link to="/">startsidan</Link>.
+        Den här sidan finns inte. Gå tillbaka till <Link to="/roster">rostern</Link> eller <Link to="/">startsidan</Link>.
       </p>
-    </div>
+    </Lost>
   ),
 })
 
