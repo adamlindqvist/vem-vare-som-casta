@@ -52,6 +52,18 @@ jobs:
 
       - run: npm ci
 
+      # Headless Chromium saves the 3D model viewer's files (src/server/modelviewer.ts).
+      - name: Install Chromium for the 3D models
+        run: npx playwright install --with-deps chromium-headless-shell
+
+      # Model files saved by earlier runs, so only characters whose look changed open the viewer.
+      - name: Restore saved 3D model files
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: public/modelviewer
+          key: modelviewer-
+          restore-keys: modelviewer-
+
       - name: Restore saved data from the data branch
         run: |
           mkdir -p .data
@@ -70,6 +82,14 @@ jobs:
         env:
           # "/<repo>" on github.io, empty with a custom domain.
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
+
+      # A new cache entry only when the set of models changed (the key is the manifest's hash).
+      - name: Save 3D model files
+        if: hashFiles('public/modelviewer/captured.json') != ''
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: public/modelviewer
+          key: modelviewer-${{ hashFiles('public/modelviewer/captured.json') }}
 
       - name: Save data to the data branch
         run: |

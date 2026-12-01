@@ -208,6 +208,15 @@ p { margin: 0; }
   pointer-events: none; filter: drop-shadow(0 10px 30px rgb(0 0 0 / 0.8));
   -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent); mask-image: linear-gradient(180deg, #000 70%, transparent);
 }
+.doll__model { position: absolute; inset: 0; }
+.doll__model-canvas { position: absolute; inset: 0; cursor: grab; }
+.doll__model-canvas:active { cursor: grabbing; }
+.doll__model-canvas canvas { display: block; }
+/* From Wowhead's viewer.css, which the saved viewer no longer loads (src/server/modelviewer.ts). */
+.doll__model .unselectable { -webkit-touch-callout: none; user-select: none; }
+.doll__model-status { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 0.85rem; pointer-events: none; }
+.doll__view { position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 1; display: grid; justify-items: center; gap: 0.4rem; width: max-content; max-width: 100%; }
+.doll__view-error { font-size: 0.8rem; color: var(--text); background: rgb(0 0 0 / 0.7); padding: 0.3rem 0.5rem; border-radius: var(--radius-s); max-width: 22ch; text-align: center; }
 .doll__placeholder { align-self: center; margin-block: auto; display: grid; justify-items: center; gap: 0.75rem; text-align: center; color: var(--muted); font-size: 0.85rem; max-width: 20ch; }
 .doll__placeholder img { width: 96px; height: 96px; border-radius: 50%; opacity: 0.35; filter: grayscale(0.4); border: 2px solid var(--bronze); }
 .doll__facts { position: relative; margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 0.75rem; font-size: 0.85rem; padding: 0.5rem 0.25rem 0; text-shadow: 0 1px 2px #000; }

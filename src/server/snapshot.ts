@@ -5,6 +5,7 @@ import { serverConfig } from './config'
 import { getCharacter } from './character'
 import { getRoster, loadRoster } from './guild'
 import { resolveTalentLayouts } from './talents'
+import { captureModels } from './modelviewer'
 
 /**
  * Run by `npm run fetch-data` (scripts/fetch-data.mjs) before each build, hourly in the deploy workflow.
@@ -13,6 +14,7 @@ import { resolveTalentLayouts } from './talents'
  * 2. Refreshes the members with the oldest data, at most CHARACTERS_PER_RUN, to go easy on the API quota.
  * 3. Writes the JSON files the pages load: roster.json and character/<slug>.json for every member
  *    with saved data. Members not refreshed this run use their saved data (no API calls).
+ * 4. Saves the 3D model viewer's files for characters whose look changed (src/server/modelviewer.ts).
  */
 const checkedKey = (slug: string) => `checked:${slug}`
 
@@ -67,12 +69,22 @@ export async function writeSnapshot(outDir: string) {
   const classIds: number[] = []
   // Render per member, for the group photo on the front page.
   const renders = new Map<string, string>()
+  const characters = []
   for (const m of data.members) {
     const c = await getCharacter(m.slug, { offline: true })
-    if (!c.character) continue
-    write(`character/${m.slug}.json`, failed.has(m.slug) ? { ...c, stale: true } : c)
-    classIds.push(c.character.classId)
-    if (c.character.media.main) renders.set(m.slug, c.character.media.main)
+    if (c.character) characters.push({ ...c, character: c.character })
+  }
+  // 3D models: only characters whose viewer files were saved get one; the rest show the render.
+  const models = new Map(characters.flatMap(({ character: ch }) => (ch.model ? [[ch.slug, ch.model] as const] : [])))
+  const withModel = await captureModels(models).catch((e) => {
+    console.warn(`[model] ${(e as Error).message}`)
+    return new Set<string>()
+  })
+  for (const c of characters) {
+    const ch = { ...c.character, model: withModel.has(c.character.slug) ? c.character.model : null }
+    write(`character/${ch.slug}.json`, { ...c, character: ch, stale: c.stale || failed.has(ch.slug) })
+    classIds.push(ch.classId)
+    if (ch.media.main) renders.set(ch.slug, ch.media.main)
     pages++
   }
   write('roster.json', {

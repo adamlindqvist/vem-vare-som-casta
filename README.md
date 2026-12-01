@@ -10,10 +10,13 @@ Kräver Node 22.13 eller senare.
 
 ```bash
 npm install
+npx playwright install chromium-headless-shell   # för 3D-modellerna, en gång
 npm run dev          # http://localhost:3000
 ```
 
 `npm run dev` kör först `npm run fetch-data`, som hämtar data från Blizzard och skriver JSON-filerna som sidorna läser (`public/data/`). Utan API-nyckel blir det demodata (påhittade medlemmar). Cache och levelhistorik sparas i `.data/store.json`. Radera filen för att tömma cachen.
+
+3D-modellerna (knappen "Visa i 3D" på karaktärssidan) använder Wowheads 3D-visare. Wowheads server låter inte andra sajter hämta filerna i webbläsaren, så `fetch-data` öppnar visaren i en osynlig Chromium och sparar filerna den behöver i `public/modelviewer/`. Utan Chromium hoppas det steget över och sidorna visar bara bilden av karaktären.
 
 För att använda riktig data: kopiera `.env.example` till `.env` och fyll i nyckeln. Där finns även övriga inställningar med sina standardvärden.
 

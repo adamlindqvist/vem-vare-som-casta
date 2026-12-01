@@ -94,6 +94,16 @@ export type Achievement = { name: string; completedAt: number }
 
 export type LevelPoint = { t: number; level: number }
 
+/**
+ * What Wowhead's 3D model viewer needs to draw a character. `modelId` is the race/gender model
+ * (ChrModelId), `items` are [inventory type, display id] pairs, as the viewer takes them.
+ */
+export type CharacterModel = {
+  modelId: number
+  customizations: { optionId: number; choiceId: number }[]
+  items: [number, number][]
+}
+
 export type Character = {
   slug: string
   name: string
@@ -118,6 +128,8 @@ export type Character = {
   achievements: { total: number | null; points: number | null; recent: Achievement[] } | null
   pvp: { honorableKills: number | null; rank: string | null; battlegrounds: Battleground[] } | null
   history: LevelPoint[]
+  /** Set only when the viewer's files have been saved to public/modelviewer (src/server/modelviewer.ts). */
+  model?: CharacterModel | null
 }
 
 export type CharacterData = Meta & { character: Character | null }
