@@ -7,11 +7,12 @@ import type { ClassTalents, TalentLayout, TalentNode } from '../lib/types'
  * playable-class/{id} → playable-specialization/{spec} → talent-tree/{tree}/playable-specialization/{spec},
  * plus media/spell for each talent's icon. Forever has its own talents, so a Classic talent database won't do.
  *
- * Layouts barely change, so they're saved for 30 days. A cold class costs about 60 API calls,
- * so at most CLASSES_PER_RUN classes are fetched per data run; the rest wait for the next run.
+ * Layouts barely change, so they're saved for 30 days. A cold class costs about 60 API calls, so all
+ * nine classes cost about 540, well inside Blizzard's 36,000 an hour. CLASSES_PER_RUN covers every class,
+ * so a new class gets its trees on the first run; it only stops a runaway roster from spending more.
  */
 const TTL = 30 * 24 * 3600_000
-const CLASSES_PER_RUN = 3
+const CLASSES_PER_RUN = 9
 const key = (classId: number) => `talents:${classId}`
 
 const iconOf = (media: any): string | null => media?.assets?.find((a: any) => a.key === 'icon')?.value ?? null
