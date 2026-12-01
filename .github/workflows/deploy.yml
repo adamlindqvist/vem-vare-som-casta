@@ -53,8 +53,17 @@ jobs:
       - run: npm ci
 
       # Headless Chromium saves the 3D model viewer's files (src/server/modelviewer.ts).
+      # Chromium for the 3D models, kept in the Actions cache until package-lock.json changes. No --with-deps:
+      # the runner image already has Chrome's libraries, and apt (mostly fonts) took minutes when Ubuntu's
+      # mirrors were slow. Without Chromium the build still passes and keeps the saved models.
+      - name: Restore Chromium
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
       - name: Install Chromium for the 3D models
-        run: npx playwright install --with-deps chromium-headless-shell
+        run: npx playwright install chromium-headless-shell
 
       # Model files saved by earlier runs, so only characters whose look changed open the viewer.
       - name: Restore saved 3D model files
