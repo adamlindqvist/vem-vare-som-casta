@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as RosterRouteImport } from './routes/roster'
 import { Route as CharacterSlugRouteImport } from './routes/character.$slug'
+import { Route as FishingIndexRouteImport } from './routes/fishing.index'
+import { Route as FishingRegisterRouteImport } from './routes/fishing.register'
 import { Route as NewsIndexRouteImport } from './routes/news.index'
 import { Route as NewsSlugRouteImport } from './routes/news.$slug'
 
@@ -30,6 +32,16 @@ const CharacterSlugRoute = CharacterSlugRouteImport.update({
   path: '/character/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FishingIndexRoute = FishingIndexRouteImport.update({
+  id: '/fishing/',
+  path: '/fishing/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FishingRegisterRoute = FishingRegisterRouteImport.update({
+  id: '/fishing/register',
+  path: '/fishing/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NewsIndexRoute = NewsIndexRouteImport.update({
   id: '/news/',
   path: '/news/',
@@ -45,14 +57,18 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/roster': typeof RosterRoute
   '/character/$slug': typeof CharacterSlugRoute
+  '/fishing/register': typeof FishingRegisterRoute
   '/news/$slug': typeof NewsSlugRoute
+  '/fishing/': typeof FishingIndexRoute
   '/news/': typeof NewsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/roster': typeof RosterRoute
   '/character/$slug': typeof CharacterSlugRoute
+  '/fishing/register': typeof FishingRegisterRoute
   '/news/$slug': typeof NewsSlugRoute
+  '/fishing': typeof FishingIndexRoute
   '/news': typeof NewsIndexRoute
 }
 export interface FileRoutesById {
@@ -60,23 +76,48 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/roster': typeof RosterRoute
   '/character/$slug': typeof CharacterSlugRoute
+  '/fishing/register': typeof FishingRegisterRoute
   '/news/$slug': typeof NewsSlugRoute
+  '/fishing/': typeof FishingIndexRoute
   '/news/': typeof NewsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/roster' | '/character/$slug' | '/news/$slug' | '/news/'
+  fullPaths:
+    | '/'
+    | '/roster'
+    | '/character/$slug'
+    | '/fishing/register'
+    | '/news/$slug'
+    | '/fishing/'
+    | '/news/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/roster' | '/character/$slug' | '/news/$slug' | '/news'
+  to:
+    | '/'
+    | '/roster'
+    | '/character/$slug'
+    | '/fishing/register'
+    | '/news/$slug'
+    | '/fishing'
+    | '/news'
   id:
-    '__root__' | '/' | '/roster' | '/character/$slug' | '/news/$slug' | '/news/'
+    | '__root__'
+    | '/'
+    | '/roster'
+    | '/character/$slug'
+    | '/fishing/register'
+    | '/news/$slug'
+    | '/fishing/'
+    | '/news/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   RosterRoute: typeof RosterRoute
   CharacterSlugRoute: typeof CharacterSlugRoute
+  FishingRegisterRoute: typeof FishingRegisterRoute
   NewsSlugRoute: typeof NewsSlugRoute
+  FishingIndexRoute: typeof FishingIndexRoute
   NewsIndexRoute: typeof NewsIndexRoute
 }
 
@@ -103,6 +144,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CharacterSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/fishing/': {
+      id: '/fishing/'
+      path: '/fishing'
+      fullPath: '/fishing/'
+      preLoaderRoute: typeof FishingIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fishing/register': {
+      id: '/fishing/register'
+      path: '/fishing/register'
+      fullPath: '/fishing/register'
+      preLoaderRoute: typeof FishingRegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/news/': {
       id: '/news/'
       path: '/news'
@@ -124,7 +179,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   RosterRoute: RosterRoute,
   CharacterSlugRoute: CharacterSlugRoute,
+  FishingRegisterRoute: FishingRegisterRoute,
   NewsSlugRoute: NewsSlugRoute,
+  FishingIndexRoute: FishingIndexRoute,
   NewsIndexRoute: NewsIndexRoute,
 }
 export const routeTree = rootRouteImport

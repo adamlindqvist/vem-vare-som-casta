@@ -62,6 +62,7 @@ function Layout() {
           </Link>
           <nav className="nav" aria-label="Huvudmeny">
             <Link to="/roster">Roster</Link>
+            <Link to="/fishing">Fishing</Link>
             <Link to="/news">Nyheter</Link>
           </nav>
         </div>

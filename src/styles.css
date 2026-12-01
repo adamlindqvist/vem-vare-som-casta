@@ -318,6 +318,45 @@ p { margin: 0; }
 .chart { width: 100%; max-width: 760px; height: auto; }
 .chart text { fill: var(--muted); font: 12px var(--body); }
 
+/* ---------- Fishing ---------- */
+.fish-records { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 1.25rem; margin-bottom: 2.5rem; }
+.fish-record { padding: 1.25rem 1.4rem; border-color: var(--bronze); background: radial-gradient(120% 90% at 0% 0%, #1a2230, var(--panel) 70%); }
+.fish-record__title { font-size: 1.15rem; }
+.fish-record__sub { font-size: 0.9rem; margin-top: 0.15rem; }
+.fish-record__weight { margin-top: 1rem; font-family: var(--display); font-size: clamp(2.2rem, 6vw, 3rem); line-height: 1; color: var(--gold-bright); font-variant-numeric: tabular-nums; }
+.fish-record__fish { margin-top: 0.35rem; font-size: 1.1rem; }
+.fish-record__by { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin-top: 0.9rem; }
+.fish-record__empty { margin-top: 1rem; }
+.fish-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 2.5rem; margin-bottom: 2.5rem; }
+.fish-grid .roster td { white-space: normal; }
+.roster tr.is-selected { background: rgb(233 180 76 / 0.08); }
+.link-button { all: unset; cursor: pointer; color: var(--gold); font-variant-numeric: tabular-nums; }
+.link-button:hover { color: var(--gold-bright); text-decoration: underline; text-underline-offset: 3px; }
+.link-button:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+.fish-weeks { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+.fish-weeks li { display: grid; gap: 0.4rem; padding: 0.7rem 0.9rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-s); }
+.fish-weeks li > div:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.75rem; }
+.fish-weeks li > div:first-child .muted { margin-left: auto; font-size: 0.9rem; }
+.fish-weeks__now { border-color: var(--bronze); color: var(--gold); padding-block: 0; }
+.fish-weeks__winner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 1rem; }
+.fish-log .section-head { align-items: center; }
+.fish-note { margin-top: 1rem; font-size: 0.9rem; max-width: 70ch; }
+
+.register-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 2.5rem; align-items: start; }
+@media (max-width: 900px) { .register-grid { grid-template-columns: minmax(0, 1fr); } }
+.register-form { display: grid; gap: 1.1rem; max-width: 640px; }
+.register-form .field { font-size: 0.9rem; }
+.register-form .field > span:first-child { color: var(--text); font-weight: 500; }
+.register-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; }
+.textarea { resize: vertical; }
+.field__hint { color: var(--muted); }
+.field__error { color: #f2a59e; }
+.register-help { display: grid; gap: 0.75rem; font-size: 0.95rem; }
+.register-help h3 { margin-bottom: 0; }
+.register-help code { color: var(--gold); }
+.register-help__file { font-size: 0.85rem; word-break: break-all; }
+.register-help__json { margin: 0; padding: 0.7rem 0.8rem; background: #05070a; border: 1px solid var(--line); border-radius: var(--radius-s); font-size: 0.82rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+
 /* ---------- News ---------- */
 .prose { max-width: 68ch; }
 .prose h1 { font-size: clamp(2rem, 5vw, 2.8rem); color: var(--gold); }

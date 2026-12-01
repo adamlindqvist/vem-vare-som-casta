@@ -17,6 +17,9 @@ export const guildConfig = {
 
   /** Discord invite shown on the front page and in the footer. Leave empty to hide. */
   discordInvite: '',
+
+  /** Where "Register a catch" (/fishing/register) commits catch files. The branch must be the one that deploys. */
+  github: { repo: 'adamlindqvist/vem-vare-som-casta', branch: 'main' },
 }
 
 export function rankName(rank: number) {
