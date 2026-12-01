@@ -401,6 +401,8 @@ p { margin: 0; }
 .board-group { margin-bottom: 2.25rem; }
 .board-group h2 { margin-bottom: 0.9rem; }
 .board-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 1rem; }
+.board h3 { margin-bottom: 0.2rem; }
+.board__about { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.9rem; line-height: 1.35; }
 .board__rows { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.3rem; }
 .board__row { display: grid; grid-template-columns: 1.4rem 1fr auto; align-items: center; gap: 0.5rem; }
 .board__place { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }

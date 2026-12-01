@@ -8,24 +8,25 @@ import type { Character, Leaderboard, LeaderRow, LeaderboardsData } from '../lib
  * numbers are saved under `statweek:{slug}`: `base` is what they had when the week began (the last numbers
  * seen the week before), and this week = now − base. A member first seen mid-week counts from then.
  */
-export const BOARDS: { id: number; label: string; group: string }[] = [
-  { id: 588, label: 'Honorable kills', group: 'PvP' },
+/** `about` is the short line under each card's title: what the game counts, in plain words. */
+export const BOARDS: { id: number; label: string; group: string; about: string }[] = [
+  { id: 588, label: 'Honorable kills', group: 'PvP', about: 'Spelare från Alliance du varit med och dödat, i open world och battlegrounds.' },
   // Not 1487 (Total Killing Blows): on Forever it counts creatures too.
-  { id: 1491, label: 'Killing blows i battlegrounds', group: 'PvP' },
-  { id: 840, label: 'Vunna battlegrounds', group: 'PvP' },
-  { id: 1501, label: 'Dödad av andra spelare', group: 'PvP' },
-  { id: 107, label: 'Dödade monster', group: 'Äventyr' },
-  { id: 98, label: 'Avklarade quests', group: 'Äventyr' },
-  { id: 932, label: 'Dungeon-besök', group: 'Äventyr' },
-  { id: 349, label: 'Flygturer', group: 'Äventyr' },
-  { id: 1518, label: 'Fångade fiskar', group: 'Fritid' },
-  { id: 64222, label: 'Gånger campat', group: 'Fritid' },
-  { id: 347, label: 'Uppätna måltider', group: 'Fritid' },
-  { id: 346, label: 'Drycker', group: 'Fritid' },
-  { id: 60, label: 'Dödsfall', group: 'Olyckor' },
-  { id: 114, label: 'Dött av fallskador', group: 'Olyckor' },
-  { id: 112, label: 'Drunknat', group: 'Olyckor' },
-  { id: 94, label: 'Övergivna quests', group: 'Olyckor' },
+  { id: 1491, label: 'Killing blows i battlegrounds', group: 'PvP', about: 'Spelare du gett det dödande slaget i battlegrounds.' },
+  { id: 840, label: 'Vunna battlegrounds', group: 'PvP', about: 'Battlegrounds där ditt lag vann.' },
+  { id: 1501, label: 'Dödad av andra spelare', group: 'PvP', about: 'Gånger en annan spelare tagit livet av dig.' },
+  { id: 107, label: 'Dödade monster', group: 'Äventyr', about: 'Monster du varit med och dödat, även när någon annan gav sista slaget.' },
+  { id: 98, label: 'Avklarade quests', group: 'Äventyr', about: 'Quests du lämnat in.' },
+  { id: 932, label: 'Dungeon-besök', group: 'Äventyr', about: 'Gånger du gått in i en 5-player dungeon. Samma dungeon räknas varje gång.' },
+  { id: 349, label: 'Flygturer', group: 'Äventyr', about: 'Resor med flight master.' },
+  { id: 1518, label: 'Fångade fiskar', group: 'Fritid', about: 'Fiskar du dragit upp med spöet.' },
+  { id: 64222, label: 'Gånger campat', group: 'Fritid', about: 'Gånger du slagit läger ute i världen.' },
+  { id: 347, label: 'Uppätna måltider', group: 'Fritid', about: 'Mat du ätit, oftast för att få tillbaka health.' },
+  { id: 346, label: 'Drycker', group: 'Fritid', about: 'Gånger du druckit, oftast vatten för att få tillbaka mana.' },
+  { id: 60, label: 'Dödsfall', group: 'Olyckor', about: 'Alla dödsfall, oavsett orsak.' },
+  { id: 114, label: 'Dött av fallskador', group: 'Olyckor', about: 'Gånger du fallit för långt.' },
+  { id: 112, label: 'Drunknat', group: 'Olyckor', about: 'Gånger luften tog slut under vatten.' },
+  { id: 94, label: 'Övergivna quests', group: 'Olyckor', about: 'Quests du gett upp och tagit bort ur questloggen.' },
 ]
 
 const TOP = 5

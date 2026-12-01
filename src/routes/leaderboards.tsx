@@ -37,6 +37,7 @@ function Board({ b, period }: { b: Leaderboard; period: Period }) {
   return (
     <section className="panel board">
       <h3>{b.label}</h3>
+      {b.about && <p className="board__about">{b.about}</p>}
       {rows.length === 0 ? (
         <p className="muted board__empty">{period === 'week' ? 'Ingen än den här veckan.' : 'Ingen än.'}</p>
       ) : (
