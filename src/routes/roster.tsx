@@ -1,8 +1,8 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMemo } from 'react'
-import { fetchRoster, forceRosterRefresh } from '../functions/guild'
 import { DataNotices } from '../components/Notices'
-import { RefreshButton } from '../components/RefreshButton'
+import { UpdatedAt } from '../components/UpdatedAt'
+import { loadRoster } from '../lib/data'
 import { rankName } from '../guild.config'
 import { classColor, classIcon } from '../lib/wow'
 import { errorMessage } from '../lib/format'
@@ -18,7 +18,7 @@ export const Route = createFileRoute('/roster')({
     sort: ['name', 'level', 'class', 'rank'].includes(s.sort as string) ? (s.sort as SortKey) : undefined,
     desc: s.desc === true || s.desc === 'true' ? true : undefined,
   }),
-  loader: () => fetchRoster(),
+  loader: () => loadRoster(),
   head: () => ({ meta: [{ title: 'Roster' }] }),
   component: Roster,
   errorComponent: ({ error }) => (
@@ -79,7 +79,7 @@ function Roster() {
             {data.members.length} members in {data.guild.name}
           </p>
         </div>
-        {!data.demo && <RefreshButton fetchedAt={data.fetchedAt} onRefresh={() => forceRosterRefresh()} />}
+        {!data.demo && <UpdatedAt fetchedAt={data.fetchedAt} />}
       </div>
 
       <div className="toolbar">
@@ -146,7 +146,7 @@ function Roster() {
         )}
       </div>
       <p className="muted" style={{ marginTop: '1rem', fontSize: '0.9rem' }}>
-        New members show up once they've reached level 10 and logged out once.
+        New members show up within an hour once they've reached level 10 and logged out once.
       </p>
     </main>
   )

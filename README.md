@@ -1,6 +1,6 @@
 # VEM VARE SOM CASTA – guildsajt
 
-Guildsajt för WoW: Forever (EU, PvP) byggd med React och TanStack Start. Var den ska hostas är inte bestämt än; just nu körs den lokalt. Den visar guildens roster, en armory per medlem (gear med tooltips, stats, talanger, yrken, achievements, PvP och levelhistorik) och nyheter.
+Guildsajt för WoW: Forever (EU, PvP) byggd med React och TanStack Start. Sajten byggs till statiska sidor och hostas på GitHub Pages; ett GitHub Actions-jobb hämtar ny data och bygger om den varje timme. Den visar guildens roster, en armory per medlem (gear med tooltips, stats, talanger, yrken, achievements, PvP och levelhistorik) och nyheter.
 
 All data kommer från Blizzards API, som är gratis.
 
@@ -13,21 +13,35 @@ npm install
 npm run dev          # http://localhost:3000
 ```
 
-Utan API-nyckel visar sajten demodata (påhittade medlemmar). Sajten körs i Node och sparar cache och levelhistorik i en lokal SQLite-fil, `.data/guild.db` (Nodes inbyggda `node:sqlite`). Radera filen för att tömma cachen.
+`npm run dev` kör först `npm run fetch-data`, som hämtar data från Blizzard och skriver JSON-filerna som sidorna läser (`public/data/`). Utan API-nyckel blir det demodata (påhittade medlemmar). Cache och levelhistorik sparas i `.data/store.json`. Radera filen för att tömma cachen.
 
 För att använda riktig data: kopiera `.env.example` till `.env` och fyll i nyckeln. Där finns även övriga inställningar med sina standardvärden.
 
 ```bash
-npm run build && npm run preview   # produktionsbygget, lokalt
+npm run build && npm run preview   # statiska sajten i dist/client, serverad som GitHub Pages gör
 ```
 
 ## Skaffa en API-nyckel (gratis)
 
 1. Logga in på https://develop.battle.net och gå till **API Access**.
 2. Skapa en client. Redirect-URL behövs inte.
-3. Använd client ID och secret enligt nedan. Secreten används bara på servern och når aldrig webbläsaren.
+3. Lokalt: lägg dem i `.env`. På GitHub: lägg dem som secrets (se Driftsättning). Secreten används bara när data hämtas och hamnar aldrig på sajten.
 
-En bakgrundstimer körs var 15:e minut (första gången strax efter start) och uppdaterar levels för upp till 30 medlemmar per körning, de med äldst data först. Då behöver besökare aldrig vänta på det, och rostern visar rätt level fast Blizzards roster släpar efter.
+## Driftsättning (GitHub Pages)
+
+`.github/workflows/deploy.yml` körs varje timme (17 minuter över), vid varje push till `main` och manuellt (Actions → Deploy → Run workflow). Det hämtar data, bygger alla sidor och publicerar dem.
+
+Engångsinställningar i GitHub-repot (måste vara publikt för gratis Pages):
+
+1. Settings → Secrets and variables → Actions: lägg till `BLIZZARD_CLIENT_ID` och `BLIZZARD_CLIENT_SECRET`.
+2. Settings → Pages → Source: **GitHub Actions**.
+3. Kör workflowet en gång manuellt. Sajten hamnar på `https://<användare>.github.io/<repo>/`.
+
+Sparad data (cache och levelhistorik) ligger i `store.json` på grenen `data`, som skrivs över med en enda commit varje körning. Radera grenen för att börja om från noll.
+
+Varje körning uppdaterar upp till 40 medlemmar (`CHARACTERS_PER_RUN`), de med äldst data först, så rostern visar rätt level fast Blizzards roster släpar efter. Bara medlemmar får en karaktärssida; nya medlemmar dyker upp inom en timme.
+
+GitHub stänger av schemalagda körningar i publika repon efter 60 dagar utan aktivitet. Då räcker det med en commit (t.ex. en nyhet) eller att slå på det igen under Actions.
 
 ## Bra att veta om Forever-API:t
 
@@ -37,19 +51,19 @@ En bakgrundstimer körs var 15:e minut (första gången strax efter start) och u
 - Delar som API:t inte returnerar visas som "inte tillgängligt än" i stället för att sidan går sönder.
 - Levelhistorik finns inte i Blizzards API. Sajten sparar en punkt varje gång en karaktär byter level, så grafen växer från den dag sajten startar.
 
-## Cache och Refresh-knappen
+## Cache
 
 | Data | Sparas i | Ändras i `.env` |
 | --- | --- | --- |
-| Roster | 60 min | `ROSTER_CACHE_MINUTES` |
-| Karaktär | 180 min | `CHARACTER_CACHE_MINUTES` |
+| Roster | hämtas varje körning | – |
+| Karaktär | 50 min (strax under en timme, så varje körning hinner med alla) | `CHARACTER_CACHE_MINUTES` |
 | Item-ikoner, klass- och rasnamn | 30 dagar | – |
 
-Refresh-knappen hämtar färsk data direkt. Eftersom sajten är publik måste data vara minst 5 minuter gammal innan den kan hämtas igen (`REFRESH_COOLDOWN_MINUTES`). Om Blizzard inte svarar visas senast sparade data med en notis.
+Sidorna visar "Updated … ago · updates every hour". Om Blizzard inte svarar visas senast sparade data med en notis.
 
 ## Nyheter
 
-Nyheter är Markdown-filer i `content/news/`. Filnamnet blir adressen.
+Nyheter är Markdown-filer i `content/news/`. Filnamnet blir adressen. En push till `main` publicerar dem direkt.
 
 ```markdown
 ---
@@ -74,13 +88,15 @@ De två exempelposterna kan tas bort.
 ## Struktur
 
 ```
-content/news/          Nyhetsposter (Markdown)
-src/guild.config.ts    Guildinställningar
-src/server.ts          Server-entry: webbsidor + bakgrundstimer
-src/routes/            Sidor: start, roster, character/$slug, news
-src/components/        Paper doll, item-tooltip, flikar, Refresh-knapp
-src/functions/         Server functions som sidorna anropar
-src/server/            Blizzard-klient, SQLite-lagring, tolkning av API-svar, demodata
-src/styles.css         All styling
-.env.example           Inställningar (kopiera till .env)
+content/news/              Nyhetsposter (Markdown)
+src/guild.config.ts        Guildinställningar
+src/routes/                Sidor: start, roster, character/$slug, news
+src/components/            Paper doll, item-tooltip, flikar, "Updated"-rad
+src/lib/data.ts            Laddar JSON-filerna som sidorna visar
+src/server/                Körs bara när data hämtas: Blizzard-klient, JSON-lagring, tolkning av API-svar, demodata
+src/server/snapshot.ts     Det `npm run fetch-data` gör
+scripts/                   fetch-data, statisk förhandsvisning, låtsas-API
+.github/workflows/         Timvis hämtning, bygge och publicering
+src/styles.css             All styling
+.env.example               Inställningar (kopiera till .env)
 ```

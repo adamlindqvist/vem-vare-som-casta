@@ -5,7 +5,7 @@ import { historyKey, recordLevel } from './history'
 import { demoCharacter } from './mock'
 import { SLOT_NAMES } from '../lib/wow'
 import type {
-  Achievement, Battleground, Character, CharacterData, ColoredText, Item, Profession, RefreshResult, StatGroup, TalentTree,
+  Achievement, Battleground, Character, CharacterData, ColoredText, Item, Profession, StatGroup, TalentTree,
 } from '../lib/types'
 
 const text = (v: any): string | null => (typeof v === 'string' ? v : typeof v?.name === 'string' ? v.name : null)
@@ -258,21 +258,28 @@ function normalizeDetails(media: any, statistics: any, specializations: any, pro
   }
 }
 
-export async function getCharacter(slugInput: string, opts: { force?: boolean } = {}): Promise<CharacterData> {
+/**
+ * Builds a character page's data. Fetches from Blizzard what's older than the cache time,
+ * or, with `offline`, only uses saved data (no API calls; returns no character if nothing is saved).
+ */
+export async function getCharacter(slugInput: string, opts: { force?: boolean; offline?: boolean } = {}): Promise<CharacterData> {
   const slug = slugInput.toLowerCase()
   if (serverConfig.demo) {
     return { character: demoCharacter(slug), fetchedAt: Date.now() - 8 * 60_000, stale: false, demo: true }
   }
 
   const keys = { summary: `summary:${slug}`, details: `character:${slug}`, history: historyKey(slug) }
-  const budget = { left: SUBREQUEST_BUDGET - 3 } // token, database setup, final write
+  const budget = { left: opts.offline ? 0 : SUBREQUEST_BUDGET - 3 } // token, database setup, final write
   const saved = await getMany(Object.values(keys))
   budget.left--
   const writes = new Writes()
   let stale = false
 
   let summary = saved.get(keys.summary) as Entry<any> | undefined
-  if (opts.force || !isFresh(summary, serverConfig.characterTtl)) {
+  let details = saved.get(keys.details) as Entry<Details> | undefined
+  if (opts.offline && (!summary || !details)) return { character: null, fetchedAt: Date.now(), stale: false, demo: false }
+
+  if (!opts.offline && (opts.force || !isFresh(summary, serverConfig.characterTtl))) {
     try {
       budget.left--
       const fresh = await bnet(charPath(slug), 'profile')
@@ -285,8 +292,7 @@ export async function getCharacter(slugInput: string, opts: { force?: boolean } 
     }
   }
 
-  let details = saved.get(keys.details) as Entry<Details> | undefined
-  if (opts.force || !isFresh(details, serverConfig.characterTtl)) {
+  if (!opts.offline && (opts.force || !isFresh(details, serverConfig.characterTtl))) {
     try {
       budget.left -= SUBPATHS.length
       const fresh = await fetchDetails(slug)
@@ -332,14 +338,4 @@ export async function getCharacter(slugInput: string, opts: { force?: boolean } 
   }
 
   return { character, fetchedAt: Math.min(summary!.fetchedAt, details!.fetchedAt), stale, demo: false }
-}
-
-export async function refreshCharacter(slugInput: string): Promise<RefreshResult> {
-  const slug = slugInput.toLowerCase()
-  if (serverConfig.demo) return { ok: true }
-  const saved = (await getMany([`character:${slug}`])).get(`character:${slug}`)
-  const wait = saved ? Math.ceil((saved.fetchedAt + serverConfig.refreshCooldown - Date.now()) / 1000) : 0
-  if (wait > 0) return { ok: false, retryInSeconds: wait }
-  await getCharacter(slug, { force: true })
-  return { ok: true }
 }

@@ -13,10 +13,11 @@ export const serverConfig = {
   get gameVersion() { return vars().BLIZZARD_GAME_VERSION ?? 'forever' },
   get guildSlug() { return vars().GUILD_SLUG ?? 'vem-vare-som-casta' },
 
-  get rosterTtl() { return minutes(vars().ROSTER_CACHE_MINUTES, 60) },
-  get characterTtl() { return minutes(vars().CHARACTER_CACHE_MINUTES, 180) },
-  /** How old data must be before the Refresh button may fetch it again. Protects the API quota. */
-  get refreshCooldown() { return minutes(vars().REFRESH_COOLDOWN_MINUTES, 5) },
+  get rosterTtl() { return minutes(vars().ROSTER_CACHE_MINUTES, 50) },
+  /** Below the hourly schedule, so each run refreshes every member it has room for. */
+  get characterTtl() { return minutes(vars().CHARACTER_CACHE_MINUTES, 50) },
+  /** Max characters fetched from Blizzard per data run (oldest data first). Protects the API quota. */
+  get charactersPerRun() { return Number(vars().CHARACTERS_PER_RUN) > 0 ? Number(vars().CHARACTERS_PER_RUN) : 40 },
 
   /** Only for testing against a local fake API (scripts/mock-blizzard.mjs). */
   get apiBase() { return vars().BLIZZARD_API_BASE ?? 'https://{region}.api.blizzard.com' },

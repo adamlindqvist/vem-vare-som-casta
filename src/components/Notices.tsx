@@ -11,7 +11,8 @@ export function DataNotices({ meta }: { meta: Meta }) {
   if (meta.stale)
     return (
       <p className="notice notice--error">
-        Blizzard's API didn't respond, so this is saved data from {timeAgo(meta.fetchedAt)}. Try refreshing in a few minutes.
+        Blizzard's API didn't respond on the last update, so this is saved data from {timeAgo(meta.fetchedAt)}. It updates again
+        automatically within an hour.
       </p>
     )
   return null

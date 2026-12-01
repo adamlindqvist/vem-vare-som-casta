@@ -1,0 +1,76 @@
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { Writes, getPrefix } from './db'
+import { serverConfig } from './config'
+import { getCharacter } from './character'
+import { getRoster, loadRoster } from './guild'
+
+/**
+ * Run by `npm run fetch-data` (scripts/fetch-data.mjs) before each build, hourly in the deploy workflow.
+ *
+ * 1. Fetches the roster.
+ * 2. Refreshes the members with the oldest data, at most CHARACTERS_PER_RUN, to go easy on the API quota.
+ * 3. Writes the JSON files the pages load: roster.json and character/<slug>.json for every member
+ *    with saved data. Members not refreshed this run use their saved data (no API calls).
+ */
+const checkedKey = (slug: string) => `checked:${slug}`
+
+export async function writeSnapshot(outDir: string) {
+  rmSync(outDir, { recursive: true, force: true })
+  mkdirSync(join(outDir, 'character'), { recursive: true })
+  const write = (path: string, data: unknown) => writeFileSync(join(outDir, path), JSON.stringify(data))
+
+  if (serverConfig.demo) {
+    const roster = await getRoster()
+    write('roster.json', roster)
+    for (const m of roster.members) write(`character/${m.slug}.json`, await getCharacter(m.slug))
+    console.log(`[data] demo data for ${roster.members.length} members (demo mode: no Blizzard API key, or DEMO_MODE=true)`)
+    return
+  }
+
+  const { data, stale } = await loadRoster({ force: true })
+  if (stale) console.warn('[data] Blizzard did not return the roster; using the saved one')
+
+  // Oldest first. "checked" is set on every attempt, so characters not on the armory yet
+  // (under level 10, never logged out) wait for their turn instead of being tried first every run.
+  const checked = await getPrefix('checked:')
+  const due = data.members
+    .map((m) => ({ slug: m.slug, at: checked.get(checkedKey(m.slug))?.fetchedAt ?? 0 }))
+    .filter((m) => Date.now() - m.at > serverConfig.characterTtl)
+    .sort((a, b) => a.at - b.at)
+    .slice(0, serverConfig.charactersPerRun)
+
+  // Members Blizzard didn't answer for keep their saved data, marked stale on the page.
+  const failed = new Set<string>()
+  // A few at a time; bnet() limits the total number of parallel API calls.
+  for (let i = 0; i < due.length; i += 4) {
+    await Promise.all(
+      due.slice(i, i + 4).map(async ({ slug }) => {
+        try {
+          if ((await getCharacter(slug)).stale) failed.add(slug)
+        } catch (e) {
+          failed.add(slug)
+          console.warn(`[data] ${slug}: ${(e as Error).message}`)
+        }
+      }),
+    )
+  }
+  const marks = new Writes()
+  for (const { slug } of due) marks.set(checkedKey(slug), true)
+  await marks.flush()
+
+  // Roster again, now with the levels just fetched merged in.
+  const roster = await getRoster()
+  write('roster.json', { ...roster, stale: roster.stale || stale })
+  let pages = 0
+  for (const m of data.members) {
+    const c = await getCharacter(m.slug, { offline: true })
+    if (!c.character) continue
+    write(`character/${m.slug}.json`, failed.has(m.slug) ? { ...c, stale: true } : c)
+    pages++
+  }
+  console.log(
+    `[data] refreshed ${due.length - failed.size} of ${data.members.length} members` +
+      `${failed.size ? `, ${failed.size} failed` : ''}; ${pages} character pages`,
+  )
+}

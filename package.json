@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite dev --port 3000",
-    "build": "vite build",
-    "preview": "vite preview --port 3000",
+    "dev": "npm run fetch-data && vite dev --port 3000",
+    "fetch-data": "node scripts/fetch-data.mjs",
+    "build": "npm run fetch-data && vite build",
+    "preview": "node scripts/serve-static.mjs",
     "typecheck": "tsc --noEmit",
     "mock-api": "node scripts/mock-blizzard.mjs"
   },

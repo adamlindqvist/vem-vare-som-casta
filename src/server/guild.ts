@@ -4,7 +4,7 @@ import { serverConfig } from './config'
 import { LOOKUPS_KEY, className, raceName, resolveLookups } from './lookups'
 import { demoRoster } from './mock'
 import { guildConfig } from '../guild.config'
-import type { GuildInfo, RefreshResult, RosterData, RosterMember } from '../lib/types'
+import type { GuildInfo, RosterData, RosterMember } from '../lib/types'
 
 export type StoredRoster = { guild: GuildInfo; members: RosterMember[] }
 export const rosterKey = () => `roster:${serverConfig.guildSlug}`
@@ -84,13 +84,4 @@ export async function getRoster(opts: { force?: boolean } = {}): Promise<RosterD
     return level === m.level ? m : { ...m, level }
   })
   return { guild: roster.data.guild, members, fetchedAt: roster.fetchedAt, stale: roster.stale, demo: false }
-}
-
-export async function refreshRoster(): Promise<RefreshResult> {
-  if (serverConfig.demo) return { ok: true }
-  const cached = (await getMany([rosterKey()])).get(rosterKey())
-  const wait = cached ? Math.ceil((cached.fetchedAt + serverConfig.refreshCooldown - Date.now()) / 1000) : 0
-  if (wait > 0) return { ok: false, retryInSeconds: wait }
-  await loadRoster({ force: true })
-  return { ok: true }
 }

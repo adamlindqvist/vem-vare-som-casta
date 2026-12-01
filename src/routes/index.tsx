@@ -1,13 +1,14 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { fetchRoster } from '../functions/guild'
 import { DataNotices } from '../components/Notices'
+import { UpdatedAt } from '../components/UpdatedAt'
+import { loadRoster } from '../lib/data'
 import { guildConfig } from '../guild.config'
 import { newsPosts } from '../lib/news'
 import { errorMessage, formatDate } from '../lib/format'
 import { CLASSES, classColor, classIcon } from '../lib/wow'
 
 export const Route = createFileRoute('/')({
-  loader: () => fetchRoster(),
+  loader: () => loadRoster(),
   component: Home,
   errorComponent: HomeWithoutRoster,
 })
@@ -102,6 +103,7 @@ function Home() {
               </li>
             ))}
           </ul>
+          {!data.demo && <UpdatedAt fetchedAt={data.fetchedAt} />}
         </section>
       </div>
     </main>

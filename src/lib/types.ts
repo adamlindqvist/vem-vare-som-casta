@@ -97,4 +97,3 @@ export type Character = {
 
 export type CharacterData = Meta & { character: Character | null }
 
-export type RefreshResult = { ok: true } | { ok: false; retryInSeconds: number }

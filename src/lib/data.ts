@@ -1,0 +1,37 @@
+import { createIsomorphicFn } from '@tanstack/react-start'
+import type { CharacterData, RosterData } from './types'
+
+/**
+ * The pages read the JSON files that `npm run fetch-data` writes to public/data/.
+ * While prerendering they're read from disk; in the browser they're fetched next to the site.
+ * Returns null when the file doesn't exist.
+ */
+const loadJson = createIsomorphicFn()
+  .server(async (path: string) => {
+    const { readFile } = await import('node:fs/promises')
+    const { resolve } = await import('node:path')
+    try {
+      return JSON.parse(await readFile(resolve('public/data', path), 'utf8'))
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null
+      throw e
+    }
+  })
+  .client(async (path: string) => {
+    const res = await fetch(`${import.meta.env.BASE_URL}data/${path.split('/').map(encodeURIComponent).join('/')}`)
+    if (res.status === 404 || !res.headers.get('content-type')?.includes('json')) return null
+    if (!res.ok) throw new Error(`The server answered ${res.status}. Try reloading the page.`)
+    return res.json()
+  })
+
+export async function loadRoster(): Promise<RosterData> {
+  const data = await loadJson('roster.json')
+  if (!data) throw new Error('No guild data yet. Run npm run fetch-data.')
+  return data
+}
+
+export async function loadCharacter(slug: string): Promise<CharacterData | null> {
+  const clean = slug.trim().toLowerCase()
+  if (!clean || clean.length > 80 || /[/?#\\.]/.test(clean)) return null
+  return loadJson(`character/${clean}.json`)
+}

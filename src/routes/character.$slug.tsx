@@ -1,16 +1,16 @@
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
-import { fetchCharacter, forceCharacterRefresh } from '../functions/character'
 import { CharacterTabs } from '../components/CharacterTabs'
 import { DataNotices } from '../components/Notices'
 import { PaperDoll } from '../components/PaperDoll'
-import { RefreshButton } from '../components/RefreshButton'
+import { UpdatedAt } from '../components/UpdatedAt'
+import { loadCharacter } from '../lib/data'
 import { errorMessage, formatNumber, fullName, timeAgo } from '../lib/format'
 import { classColor, classIcon } from '../lib/wow'
 
 export const Route = createFileRoute('/character/$slug')({
   loader: async ({ params }) => {
-    const data = await fetchCharacter({ data: params.slug })
-    if (!data.character) throw notFound()
+    const data = await loadCharacter(params.slug)
+    if (!data?.character) throw notFound()
     return data as typeof data & { character: NonNullable<typeof data.character> }
   },
   head: ({ loaderData }) => ({
@@ -58,9 +58,7 @@ function CharacterPage() {
             {c.lastLogin && <span className="badge">Last seen {timeAgo(c.lastLogin)}</span>}
           </div>
         </div>
-        {!data.demo && (
-          <RefreshButton fetchedAt={data.fetchedAt} onRefresh={() => forceCharacterRefresh({ data: c.slug })} />
-        )}
+        {!data.demo && <UpdatedAt fetchedAt={data.fetchedAt} />}
       </header>
 
       <PaperDoll character={c} />
@@ -75,8 +73,8 @@ function NotFound() {
     <main className="page prose">
       <h1>Character not found</h1>
       <p>
-        Blizzard's armory has no character called <strong>{slug.replace(/-/g, ' ')}</strong>. Characters show up from level 10,
-        after they've logged out at least once.
+        There's no page for <strong>{slug.replace(/-/g, ' ')}</strong>. Only guild members get a page.
+        New members show up within an hour, once they've reached level 10 and logged out at least once.
       </p>
       <p>
         <Link to="/roster">Back to the roster</Link>

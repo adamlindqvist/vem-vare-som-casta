@@ -1,0 +1,90 @@
+# Fetches guild data from the Blizzard API, builds the whole site as static pages and deploys it
+# to GitHub Pages. Runs every hour, on every push to main, and on demand (Actions → Deploy → Run workflow).
+#
+# Setup (once):
+#   - Settings → Secrets and variables → Actions: add BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET.
+#   - Settings → Pages → Source: GitHub Actions.
+#
+# Saved data (cache + level history) lives in store.json on the `data` branch, replaced by a
+# single commit each run so its history doesn't grow.
+name: Deploy
+
+on:
+  schedule:
+    - cron: '17 * * * *' # hourly; an odd minute avoids GitHub's busiest slot at the top of the hour
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # push store.json to the data branch
+  pages: write
+  id-token: write
+
+# One run at a time, so two runs never write the saved data at once. A waiting run isn't cancelled.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+      BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+      DATA_FILE: .data/store.json
+    steps:
+      - name: Check the Blizzard API key
+        if: env.BLIZZARD_CLIENT_ID == '' || env.BLIZZARD_CLIENT_SECRET == ''
+        run: |
+          echo "::error::BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET are missing. Add them under Settings → Secrets and variables → Actions."
+          exit 1
+
+      - uses: actions/checkout@v6.1.0
+
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Restore saved data from the data branch
+        run: |
+          mkdir -p .data
+          if git fetch --depth=1 origin data 2>/dev/null; then
+            git show FETCH_HEAD:store.json > .data/store.json
+            echo "Restored store.json ($(wc -c < .data/store.json) bytes)"
+          else
+            echo "No data branch yet; starting fresh."
+          fi
+
+      - id: pages
+        uses: actions/configure-pages@v6.0.0
+
+      - name: Fetch data and build
+        run: npm run build
+        env:
+          # "/<repo>" on github.io, empty with a custom domain.
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+
+      - name: Save data to the data branch
+        run: |
+          dir=$(mktemp -d)
+          cp .data/store.json "$dir/"
+          cd "$dir"
+          git init -q -b data
+          git add store.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "Guild data $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+
+      - uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: dist/client
+
+      - id: deployment
+        uses: actions/deploy-pages@v5.0.1

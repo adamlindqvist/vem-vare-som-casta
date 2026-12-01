@@ -4,34 +4,37 @@ Guild website for VEM VARE SOM CASTA, a Horde guild on the PvP ruleset of WoW: F
 
 What it does
 Front page: guild name, latest news, class composition.
-/roster: every guild member, search, class filter, sorting (state in URL search params), Refresh button.
+/roster: every guild member, search, class filter, sorting (state in URL search params), "Updated X ago · updates every hour".
 /character/$slug: armory page styled like the in-game character sheet (gear down both sides, weapons below, character render in the middle), item tooltips in the game's style, tabs for stats, talents, professions, achievements, PvP and level history.
 /news: Markdown posts in content/news/. News is in Swedish: posts, the news headings and links (nav, front page, /news), and dates (sv-SE); news markup carries lang="sv".
 Applications were removed on purpose (may come back later).
 Stack
-React 19 + TanStack Start, running on Node (22.13+, uses node:sqlite). Hosting is NOT decided yet (Adam will decide later); Cloudflare was removed on purpose. Develop and verify locally.
-Storage: key-value store in a local SQLite file via node:sqlite (src/server/db.ts), default .data/guild.db (DATA_FILE). Keep the batched API (getMany, getPrefix, Writes.flush()) so moving to a remote database later stays cheap.
-Server entry src/server.ts: TanStack's fetch handler + a setInterval (every 15 min) that runs warmGuild().
-This TanStack Start version uses .validator() on server functions (not .inputValidator()).
+React 19 + TanStack Start, built as a fully static site and hosted on GitHub Pages (decided 2026-12-01; plan in docs/github-pages-plan.md). There is no server at runtime: no server functions, no Refresh button. Cloudflare was removed on purpose.
+Data flow: `npm run fetch-data` (scripts/fetch-data.mjs → src/server/snapshot.ts, run through Vite's runnerImport) calls Blizzard and writes public/data/roster.json and public/data/character/<slug>.json (gitignored). Loaders read those via src/lib/data.ts (disk while prerendering, fetch in the browser). Only members with saved data get a page; anything else falls through to 404.html (the SPA shell), which shows the right not-found page.
+Prerender: vite.config.ts lists every page explicitly (crawling is off: it writes percent-encoded folder names, and Pages looks up the plain UTF-8 name). Base path comes from BASE_PATH (the workflow sets it from actions/configure-pages, "/<repo>" on github.io).
+Deploy: .github/workflows/deploy.yml runs hourly at :17, on push to main and on demand: restore store.json from the `data` branch, npm run build (fetch-data + vite build), force-push store.json to `data` as one commit, deploy dist/client to Pages. Secrets BLIZZARD_CLIENT_ID / BLIZZARD_CLIENT_SECRET; the run fails without them rather than deploying demo data.
+Storage: key-value store in one JSON file (src/server/db.ts), default .data/store.json (DATA_FILE). It holds level history, which Blizzard doesn't have, so it must persist (the `data` branch). Keep the batched API (getMany, getPrefix, Writes.flush()) so moving to a remote database later stays cheap.
+Known: the 404 shell logs React hydration error #418 in the console (TanStack's shell body is empty); React recovers and the page renders correctly.
 Dependencies are pinned to releases at least two weeks old when they were added.
 Commands
-npm run dev – local dev in Node with the local SQLite file. Without API credentials the site shows demo data (src/server/mock.ts).
-npm run build, npm run preview (production build, locally)
+npm run dev – fetch-data, then Vite dev. Without API credentials the site shows demo data (src/server/mock.ts).
+npm run fetch-data – fetch from Blizzard (or demo data) into public/data and .data/store.json.
+npm run build – fetch-data + static build to dist/client. npm run preview – serves dist/client like GitHub Pages (scripts/serve-static.mjs, 404.html fallback).
 npm run typecheck – tsc.
 npm run mock-api – fake Blizzard API on :8790 for testing the real code path; see the top of scripts/mock-blizzard.mjs. Settings live in .env (copy .env.example); vite.config.ts loads it into process.env.
 Blizzard API (WoW: Forever)
 Free, client-credentials OAuth. Secrets: BLIZZARD_CLIENT_ID / BLIZZARD_CLIENT_SECRET in .env.
 Undocumented for Forever. Community-confirmed namespaces: profile-forever-eu, static-forever-eu, dynamic-forever-eu.
 Characters are realmless: slug is {name}-{surname} lowercase, e.g. börje-blyhagel. They appear from level 10, after logging out once.
-Guild: /data/wow/guild/{slug} and /roster in the profile namespace. Roster levels lag, so real levels come from character profiles (kept fresh by the cron job, stored under level:{slug}).
+Guild: /data/wow/guild/{slug} and /roster in the profile namespace. Roster levels lag, so real levels come from character profiles (kept fresh by each data run, stored under level:{slug}).
 Item icons: /data/wow/media/item/{id}, falling back from Forever to Classic Era (classic1x) to retail.
 All response parsing in src/server/character.ts is defensive: missing fields render as "not available yet", never crash. Talents, professions and PvP are the least certain endpoints. Keep it that way.
 Limits
-The code was first written for Cloudflare's free plan, so it still batches database reads/writes, caps Blizzard calls per character page (SUBREQUEST_BUDGET) and per warm run (30 members), and bnet() has a concurrency gate (6). Keep these; they also protect the API quota and fit whatever host is chosen.
+The code was first written for Cloudflare's free plan, so it still batches database reads/writes, caps Blizzard calls per character (SUBREQUEST_BUDGET) and per data run (CHARACTERS_PER_RUN, 40, oldest `checked:{slug}` first), and bnet() has a concurrency gate (6). Keep these; they protect the API quota.
 
 Caching
 
-Roster 60 min, character 180 min, icons and class/race names 30 days (all configurable in .env). Refresh button bypasses the cache but only if data is older than REFRESH_COOLDOWN_MINUTES (public site, protects quota). If Blizzard fails, the last saved data is shown with a "stale" notice.
+Roster is fetched every run; characters 50 min (just under the hourly schedule); icons and class/race names 30 days (configurable in .env). If Blizzard fails, the last saved data is shown with a "stale" notice.
 
 Design
 Brief: look like Blizzard's armory, Warcraft feel. Dark blue-black, gold, Horde red accents.
