@@ -1,6 +1,6 @@
 # Project context
 
-Guild website for VEM VARE SOM CASTA, a Horde guild on the PvP ruleset of WoW: Forever, EU. Adam is the product owner and makes the decisions. He writes in Swedish; the site itself is in English, except news (see /news).
+Guild website for VEM VARE SOM CASTA, a Horde guild on the PvP ruleset of WoW: Forever, EU. Adam is the product owner and makes the decisions. He writes in Swedish, and the site is in Swedish (html lang="sv", dates and numbers sv-SE; the stats panel keeps the game's number format), except WoW terms, which stay in English as players use them: class and race names, PvP, roster, gear, stats, talents, professions, achievements, honorable kills, battlegrounds, item level, level, rank, slot and stat names, tooltip text.
 
 ## What it does
 
@@ -8,11 +8,13 @@ Guild website for VEM VARE SOM CASTA, a Horde guild on the PvP ruleset of WoW: F
 - /roster: every guild member, search, class filter, sorting (state in URL search params), "Updated X ago · updates every hour".
 - /character/$slug: armory page on one page, no tabs. The left column has a compact paper doll (gear icons down both sides, weapons below, character render in the middle) and attributes; the right column has talent trees drawn like the in-game talent frame, then professions, PvP, achievements and level history. Item and talent tooltips in the game's style, placed next to the hovered icon (src/components/Tooltip.tsx, rendered in `<body>`).
 - /news: Markdown posts in content/news/. News is in Swedish: posts, the news headings and links (nav, front page, /news), and dates (sv-SE); news markup carries lang="sv".
+- /character/$slug: armory page on one page, no tabs. The left column has a compact paper doll (gear icons down both sides, weapons below, character render in the middle; "Visa i 3D" swaps the render for Wowhead's 3D model viewer, loaded only on click because the race model alone is about 30 MB) and attributes; the right column has talent trees drawn like the in-game talent frame, then professions, PvP, achievements and level history. Item and talent tooltips in the game's style, placed next to the hovered icon (src/components/Tooltip.tsx, rendered in `<body>`).
+- /news: Markdown posts in content/news/, written in Swedish.
+- Applications were removed on purpose (may come back later).
 - /fishing: fish catches. Biggest this week and of all time, weekly winners (ISO weeks, Monday–Sunday), a table per fisher and every catch by date, filterable by fisher (`?who=`). "This week" is fixed at build time (hourly).
 - /fishing/register: form to add a catch. The site has no server, so "Save on GitHub" opens GitHub's new-file page with content/catches/<date>-<name>-<fish>.json filled in (repo and branch in guild.config.ts `github`); committing to main deploys it. Without write access GitHub offers a pull request. The form fills itself from a pasted guild chat line or from URL params (character, fish, weight, date, time, zone).
 - Catches (src/lib/fishing.ts): JSON files in content/catches/, read at build like news. Required: character, fish, date (YYYY-MM-DD); optional: weight (lb, otherwise read from names like "15 Pound Mud Snapper"), time, zone. Invalid files are skipped with a build-log warning. `character` is the in-game name ("Börje") or full name; it matches a roster member by slug, or by a first name only one member has, otherwise it shows as plain text.
 - The casta-fishing WoW addon lives in addons/casta-fishing (install by copying that folder into the game's Interface\AddOns). It posts big catches in guild chat as `[Casta Fishing] caught [15 Pound Mud Snapper] (15 lb) in Zone on 2026-12-01 21:14` (parseChatLine reads that format; keep them in step), and `/cfish register` shows a copyable link to the register page with the catch filled in. Addons can't reach the internet and Blizzard's API has no guild notes, so registering stays a manual step (decided 2026-12-01).
-- Applications were removed on purpose (may come back later).
 
 ## Stack
 
@@ -21,6 +23,7 @@ Guild website for VEM VARE SOM CASTA, a Horde guild on the PvP ruleset of WoW: F
 - Prerender: vite.config.ts lists every page explicitly (crawling is off: it writes percent-encoded folder names, and Pages looks up the plain UTF-8 name). Base path comes from BASE_PATH (the workflow sets it from actions/configure-pages, "/<repo>" on github.io).
 - Deploy: .github/workflows/deploy.yml runs hourly at :17, on push to main and on demand: restore store.json from the `data` branch, npm run build (fetch-data + vite build), force-push store.json to `data` as one commit, deploy dist/client to Pages. Secrets BLIZZARD_CLIENT_ID / BLIZZARD_CLIENT_SECRET; the run fails without them rather than deploying demo data.
 - Storage: key-value store in one JSON file (src/server/db.ts), default .data/store.json (DATA_FILE). It holds level history, which Blizzard doesn't have, so it must persist (the `data` branch). Keep the batched API (getMany, getPrefix, Writes.flush()) so moving to a remote database later stays cheap.
+- 3D models: the data run fetches /appearance (race, gender, customization choices, item ids), looks up display ids and inventory types on Wowhead (www.wowhead.com/forever/item={id}&xml, saved 30 days as `wowhead:{itemId}`, src/server/appearance.ts), then opens Wowhead's viewer in headless Chromium (Playwright) behind a local server that saves every file it asks for under public/modelviewer/ (gitignored; src/server/modelviewer.ts). Wowhead's file server (wow.zamimg.com) sends no CORS headers and Pages can't proxy, which is why the files are saved. public/modelviewer/captured.json lists each model's files; unchanged models are skipped, and the workflow keeps the folder in the Actions cache. The saved viewer.min.js is patched so visitors' browsers never call Wowhead. Only characters with saved files get `model` in their JSON. Pages has a 1 GB site limit; each race/gender model is about 30 MB.
 - Known: the 404 shell logs React hydration error #418 in the console (TanStack's shell body is empty); React recovers and the page renders correctly.
 - Dependencies are pinned to releases at least two weeks old when they were added.
 
@@ -41,6 +44,7 @@ Settings live in .env (copy .env.example); vite.config.ts loads it into process.
 - Undocumented for Forever. Community-confirmed namespaces: profile-forever-eu, static-forever-eu, dynamic-forever-eu.
 - Characters are realmless: slug is {name}-{surname} lowercase, e.g. börje-blyhagel. They appear from level 10, after logging out once.
 - Guild: /data/wow/guild/{slug} and /roster in the profile namespace. Roster levels lag, so real levels come from character profiles (kept fresh by each data run, stored under level:{slug}).
+- Appearance: /profile/wow/character/{slug}/appearance works on Forever: customizations as option/choice ids (the same ids Wowhead's viewer takes) and item ids per slot, no display ids.
 - Item icons: /data/wow/media/item/{id}, falling back from Forever to Classic Era (classic1x) to retail.
 - All response parsing in src/server/character.ts is defensive: missing fields render as "not available yet", never crash. Talents, professions and PvP are the least certain endpoints. Keep it that way.
 
@@ -61,8 +65,8 @@ Roster is fetched every run; characters 50 min (just under the hourly schedule);
 
 - Brief: look like Blizzard's armory, Warcraft feel. Dark blue-black, gold, Horde red accents.
 - Type: Cinzel (display) and Alegreya Sans (body) from Google Fonts. All styling in src/styles.css with tokens in :root.
-- The paper-doll armory is the one bold element; keep everything else quiet. No Blizzard logos or artwork beyond what the API returns (item icons, character renders, class icons from render.worldofwarcraft.com).
-- Copy: sentence case, plain verbs, errors say what happened and what to do.
+- The paper-doll armory is the one bold element; keep everything else quiet. No Blizzard logos or artwork beyond what the API returns (item icons, character renders, class icons from render.worldofwarcraft.com), plus the 3D character models from Wowhead's viewer (decided 2026-12-01).
+- Copy: Swedish, sentence case, plain verbs, errors say what happened and what to do.
 
 ## Guild settings
 

@@ -5,3 +5,4 @@ dist
 .tanstack
 .idea
 public/data
+public/modelviewer

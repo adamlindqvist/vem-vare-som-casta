@@ -22,6 +22,17 @@
         "scripts/serve-static.mjs"
       ],
       "port": 3012
+    },
+    {
+      "name": "static-guild",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "PORT=3013",
+        "BASE_PATH=/guild",
+        "node",
+        "scripts/serve-static.mjs"
+      ],
+      "port": 3013
     }
   ]
 }

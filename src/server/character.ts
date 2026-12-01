@@ -3,6 +3,7 @@ import { Writes, getMany, isFresh, type Entry } from './db'
 import { serverConfig } from './config'
 import { historyKey, recordLevel } from './history'
 import { demoCharacter } from './mock'
+import { normalizeAppearance, resolveModel } from './appearance'
 import { SLOT_NAMES } from '../lib/wow'
 import type {
   Achievement, Battleground, Character, CharacterData, ColoredText, Item, Profession, StatGroup, TalentTree,
@@ -69,7 +70,7 @@ function normalizeEquipment(raw: any, icons: Map<number, string | null>): Item[]
         slot,
         slotName: text(it.slot) ?? SLOT_NAMES[slot] ?? slot,
         id,
-        name: text(it) ?? 'Unknown item',
+        name: text(it) ?? 'Okänt item',
         quality: it.quality?.type ?? 'COMMON',
         itemLevel: it.level?.value ?? null,
         icon: icons.get(id) ?? null,
@@ -240,17 +241,18 @@ function normalizeMedia(raw: any) {
 
 type Details = Omit<ReturnType<typeof normalizeDetails>, 'equipment'> & { equipmentRaw: any }
 
-const SUBPATHS = ['/equipment', '/character-media', '/statistics', '/specializations', '/professions', '/achievements', '/pvp-summary']
+const SUBPATHS = ['/equipment', '/character-media', '/statistics', '/specializations', '/professions', '/achievements', '/pvp-summary', '/appearance']
 
 async function fetchDetails(slug: string) {
-  const [equipment, media, statistics, specializations, professions, achievements, pvp] = await Promise.all(
+  const [equipment, media, statistics, specializations, professions, achievements, pvp, appearance] = await Promise.all(
     SUBPATHS.map((sub) => bnet(charPath(slug, sub), 'profile').catch(() => null)),
   )
-  return { equipmentRaw: equipment, ...normalizeDetails(media, statistics, specializations, professions, achievements, pvp) }
+  return { equipmentRaw: equipment, ...normalizeDetails(media, statistics, specializations, professions, achievements, pvp, appearance) }
 }
 
-function normalizeDetails(media: any, statistics: any, specializations: any, professions: any, achievements: any, pvp: any) {
+function normalizeDetails(media: any, statistics: any, specializations: any, professions: any, achievements: any, pvp: any, appearance: any) {
   return {
+    appearance: normalizeAppearance(appearance),
     media: normalizeMedia(media),
     stats: normalizeStats(statistics),
     talents: normalizeTalents(specializations),
@@ -310,6 +312,8 @@ export async function getCharacter(slugInput: string, opts: { force?: boolean; o
   const d = details!.data
   const itemIds: number[] = (d.equipmentRaw?.equipped_items ?? []).map((it: any) => it.item?.id).filter(Boolean)
   const icons = await resolveIcons(itemIds, budget, writes)
+  // Saved before /appearance was fetched: no model until the next refresh.
+  const model = await resolveModel(d.appearance, writes, opts.offline)
   const history = s.level ? recordLevel(slug, s.level, saved.get(keys.history), writes) : (saved.get(keys.history)?.data ?? [])
   await writes.flush().catch((e) => console.error('[character] saving to the database failed', e))
 
@@ -319,9 +323,9 @@ export async function getCharacter(slugInput: string, opts: { force?: boolean; o
     surname: s.surname ?? null,
     title: text(s.active_title)?.replace('%s', '').trim() || null,
     level: s.level ?? 0,
-    className: text(s.character_class) ?? 'Unknown',
+    className: text(s.character_class) ?? 'Okänd',
     classId: s.character_class?.id ?? 0,
-    raceName: text(s.race) ?? 'Unknown',
+    raceName: text(s.race) ?? 'Okänd',
     gender: text(s.gender),
     faction: text(s.faction),
     guild: text(s.guild),
@@ -337,6 +341,7 @@ export async function getCharacter(slugInput: string, opts: { force?: boolean; o
     achievements: d.achievements,
     pvp: d.pvp,
     history,
+    model,
   }
 
   return { character, fetchedAt: Math.min(summary!.fetchedAt, details!.fetchedAt), stale, demo: false }

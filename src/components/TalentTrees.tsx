@@ -55,7 +55,7 @@ function Tree({ tree, spent, points }: { tree: TalentLayout; spent: Map<number, 
   const half = ICON / 2
 
   return (
-    <section className="talent-tree" aria-label={`${tree.name}, ${points} points`}>
+    <section className="talent-tree" aria-label={`${tree.name}, ${points} poäng`}>
       <header className="talent-tree__head">
         <span className="talent-tree__icon">
           {tree.icon && <img src={tree.icon} alt="" />}
@@ -106,7 +106,7 @@ function Talent({ node: n, spent }: { node: TalentNode; spent?: Spent }) {
         ref={tip.ref}
         className={`talent talent--${state}`}
         style={{ gridRow: n.row, gridColumn: n.col }}
-        aria-label={`${n.name}, rank ${rank} of ${n.maxRank}`}
+        aria-label={`${n.name}, rank ${rank} av ${n.maxRank}`}
         {...tip.props}
       >
         <img

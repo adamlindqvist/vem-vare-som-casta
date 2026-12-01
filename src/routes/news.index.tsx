@@ -5,14 +5,14 @@ import { formatDate } from '../lib/format'
 export const Route = createFileRoute('/news/')({
   head: () => ({ meta: [{ title: 'Nyheter' }] }),
   component: () => (
-    <main className="page" lang="sv">
+    <main className="page">
       <div className="page-head">
         <h1>Nyheter</h1>
       </div>
       <ul className="news-list prose">
         {newsPosts.map((p) => (
           <li className="news-item" key={p.slug}>
-            <time dateTime={p.date}>{formatDate(Date.parse(p.date), 'sv-SE')}</time>
+            <time dateTime={p.date}>{formatDate(Date.parse(p.date))}</time>
             <h3>
               <Link to="/news/$slug" params={{ slug: p.slug }}>
                 {p.title}

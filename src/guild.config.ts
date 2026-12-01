@@ -4,7 +4,7 @@
  */
 export const guildConfig = {
   name: 'VEM VARE SOM CASTA',
-  tagline: 'A Horde PvP guild on WoW: Forever, EU.',
+  tagline: 'En Horde-guild på PvP-servrarna i WoW: Forever, EU.',
   region: 'EU',
   ruleset: 'PvP',
   faction: 'Horde' as 'Horde' | 'Alliance',

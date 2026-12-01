@@ -1,4 +1,5 @@
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
+import { Lost } from '../components/Lost'
 import { CharacterSections } from '../components/CharacterSections'
 import { DataNotices } from '../components/Notices'
 import { UpdatedAt } from '../components/UpdatedAt'
@@ -14,14 +15,14 @@ export const Route = createFileRoute('/character/$slug')({
     return { ...data, character: data.character, talentLayout }
   },
   head: ({ loaderData }) => ({
-    meta: [{ title: loaderData ? fullName(loaderData.character.name, loaderData.character.surname) : 'Character' }],
+    meta: [{ title: loaderData ? fullName(loaderData.character.name, loaderData.character.surname) : 'Karaktär' }],
   }),
   component: CharacterPage,
   notFoundComponent: NotFound,
   errorComponent: ({ error }) => (
     <main className="page">
-      <p className="notice notice--error">Couldn't load this character: {errorMessage(error)}</p>
-      <Link to="/roster">Back to the roster</Link>
+      <p className="notice notice--error">Kunde inte ladda karaktären: {errorMessage(error)}</p>
+      <Link to="/roster">Tillbaka till rostern</Link>
     </main>
   ),
 })
@@ -55,7 +56,7 @@ function CharacterPage() {
             {c.ruleset && <span className="badge">{c.ruleset}</span>}
             {c.itemLevel != null && <span className="badge">Item level {c.itemLevel}</span>}
             {c.achievementPoints != null && <span className="badge">{formatNumber(c.achievementPoints)} achievement points</span>}
-            {c.lastLogin && <span className="badge">Last seen {timeAgo(c.lastLogin)}</span>}
+            {c.lastLogin && <span className="badge">Senast online {timeAgo(c.lastLogin)}</span>}
           </div>
         </div>
         {!data.demo && <UpdatedAt fetchedAt={data.fetchedAt} />}
@@ -69,15 +70,14 @@ function CharacterPage() {
 function NotFound() {
   const { slug } = Route.useParams()
   return (
-    <main className="page prose">
-      <h1>Character not found</h1>
+    <Lost>
       <p>
-        There's no page for <strong>{slug.replace(/-/g, ' ')}</strong>. Only guild members get a page.
-        New members show up within an hour, once they've reached level 10 and logged out at least once.
+        Karaktären finns inte. Det finns ingen sida för <strong>{slug.replace(/-/g, ' ')}</strong>. Bara guildmedlemmar får en sida.
+        Nya medlemmar dyker upp inom en timme, när de har nått level 10 och loggat ut minst en gång.
       </p>
       <p>
-        <Link to="/roster">Back to the roster</Link>
+        <Link to="/roster">Tillbaka till rostern</Link>
       </p>
-    </main>
+    </Lost>
   )
 }
