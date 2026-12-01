@@ -1,0 +1,330 @@
+import { bnet, namespace } from './blizzard'
+import { Writes, getMany, isFresh, type Entry } from './db'
+import { serverConfig } from './config'
+import { historyKey, recordLevel } from './history'
+import { demoCharacter } from './mock'
+import { SLOT_NAMES } from '../lib/wow'
+import type {
+  Achievement, Character, CharacterData, ColoredText, Item, Profession, RefreshResult, StatGroup, TalentTree,
+} from '../lib/types'
+
+const text = (v: any): string | null => (typeof v === 'string' ? v : typeof v?.name === 'string' ? v.name : null)
+const display = (v: any): string | null => v?.display_string ?? v?.display?.display_string ?? null
+const num = (v: any): number | null => {
+  const n = typeof v === 'number' ? v : (v?.effective ?? v?.value ?? v?.base)
+  return typeof n === 'number' && Number.isFinite(n) ? n : null
+}
+const rgba = (c: any) => (c && typeof c.r === 'number' ? `rgb(${c.r} ${c.g} ${c.b})` : undefined)
+
+const charPath = (slug: string, sub = '') => `/profile/wow/character/${encodeURIComponent(slug)}${sub}`
+
+// ---------- Item icons ----------
+
+const ICON_TTL = 30 * 24 * 3600_000
+/** Caps Blizzard calls per page view; icons left over are fetched on the next visit. */
+const SUBREQUEST_BUDGET = 44
+
+/**
+ * Item media isn't always in the Forever namespace yet, so fall back to Classic Era, then retail.
+ * Icons are saved for 30 days. On a cold cache, icons beyond the request budget are fetched on the next visit.
+ */
+async function resolveIcons(ids: number[], budget: { left: number }, writes: Writes) {
+  const keys = ids.map((id) => `icon:${id}`)
+  const saved = await getMany(keys)
+  budget.left--
+  const icons = new Map<number, string | null>()
+  const missing: number[] = []
+  for (const id of ids) {
+    const e = saved.get(`icon:${id}`)
+    if (isFresh(e, ICON_TTL)) icons.set(id, e!.data)
+    else missing.push(id)
+  }
+  const namespaces = [namespace('static'), namespace('static', 'classic1x'), namespace('static', '')]
+  for (const ns of namespaces) {
+    const batch = missing.filter((id) => !icons.has(id)).slice(0, Math.max(0, budget.left))
+    budget.left -= batch.length
+    await Promise.all(
+      batch.map(async (id) => {
+        const media = await bnet(`/data/wow/media/item/${id}`, 'static', ns).catch(() => null)
+        const url = media?.assets?.find((a: any) => a.key === 'icon')?.value
+        if (url) {
+          icons.set(id, url)
+          writes.set(`icon:${id}`, url)
+        }
+      }),
+    )
+  }
+  return icons
+}
+
+// ---------- Normalizers (defensive: the Forever API is undocumented and may change) ----------
+
+function normalizeEquipment(raw: any, icons: Map<number, string | null>): Item[] {
+  const items: any[] = raw?.equipped_items ?? []
+  return items.map((it): Item => {
+      const slot = it.slot?.type ?? 'UNKNOWN'
+      const id = it.item?.id ?? it.id ?? 0
+      const set = it.set
+      return {
+        slot,
+        slotName: text(it.slot) ?? SLOT_NAMES[slot] ?? slot,
+        id,
+        name: text(it) ?? 'Unknown item',
+        quality: it.quality?.type ?? 'COMMON',
+        itemLevel: it.level?.value ?? null,
+        icon: icons.get(id) ?? null,
+        binding: text(it.binding),
+        inventoryType: text(it.inventory_type),
+        subclass: text(it.item_subclass),
+        armor: display(it.armor),
+        weapon: it.weapon
+          ? { damage: display(it.weapon.damage), speed: display(it.weapon.attack_speed), dps: display(it.weapon.dps) }
+          : null,
+        stats: (it.stats ?? [])
+          .map((s: any): ColoredText | null => {
+            const t = display(s)
+            return t ? { text: t, color: rgba(s.display?.color) } : null
+          })
+          .filter(Boolean) as ColoredText[],
+        enchantments: (it.enchantments ?? []).map(display).filter(Boolean) as string[],
+        spells: (it.spells ?? []).map((s: any) => s.description).filter(Boolean),
+        set: set
+          ? {
+              name: text(set.item_set) ?? display(set) ?? 'Item set',
+              items: (set.items ?? []).map((x: any) => ({ name: text(x.item) ?? '', equipped: !!x.is_equipped })),
+              effects: (set.effects ?? []).map((e: any) => ({ text: display(e) ?? '', active: !!e.is_active })),
+            }
+          : null,
+        requiredLevel: display(it.requirements?.level),
+        durability: display(it.durability),
+        description: typeof it.description === 'string' ? it.description : null,
+      }
+  })
+}
+
+const pct = (v: number | null) => (v == null ? null : `${v.toFixed(2)}%`)
+const plain = (v: number | null) => (v == null ? null : Math.round(v).toLocaleString('en-GB'))
+
+function normalizeStats(raw: any): StatGroup[] | null {
+  if (!raw) return null
+  const group = (name: string, rows: [string, string | null][]): StatGroup => ({
+    name,
+    stats: rows.filter((r): r is [string, string] => r[1] != null).map(([label, value]) => ({ label, value })),
+  })
+  const mhMin = num(raw.main_hand_damage_min)
+  const mhMax = num(raw.main_hand_damage_max)
+  const groups = [
+    group('Base', [
+      ['Health', plain(num(raw.health))],
+      [text(raw.power_type) ?? 'Power', plain(num(raw.power))],
+      ['Strength', plain(num(raw.strength))],
+      ['Agility', plain(num(raw.agility))],
+      ['Stamina', plain(num(raw.stamina))],
+      ['Intellect', plain(num(raw.intellect))],
+      ['Spirit', plain(num(raw.spirit))],
+      ['Armor', plain(num(raw.armor))],
+    ]),
+    group('Melee', [
+      ['Attack power', plain(num(raw.attack_power))],
+      ['Damage', mhMin != null && mhMax != null ? `${Math.round(mhMin)}–${Math.round(mhMax)}` : null],
+      ['Speed', num(raw.main_hand_speed)?.toFixed(2) ?? null],
+      ['DPS', num(raw.main_hand_dps)?.toFixed(1) ?? null],
+      ['Crit chance', pct(num(raw.melee_crit))],
+    ]),
+    group('Ranged', [
+      ['Attack power', plain(num(raw.ranged_attack_power))],
+      ['Crit chance', pct(num(raw.ranged_crit))],
+    ]),
+    group('Spell', [
+      ['Spell power', plain(num(raw.spell_power))],
+      ['Crit chance', pct(num(raw.spell_crit))],
+      ['Mana regen', plain(num(raw.mana_regen))],
+    ]),
+    group('Defense', [
+      ['Defense', plain(num(raw.defense))],
+      ['Dodge', pct(num(raw.dodge))],
+      ['Parry', pct(num(raw.parry))],
+      ['Block', pct(num(raw.block))],
+    ]),
+    group('Resistances', [
+      ['Fire', plain(num(raw.fire_resistance))],
+      ['Frost', plain(num(raw.frost_resistance))],
+      ['Nature', plain(num(raw.nature_resistance))],
+      ['Shadow', plain(num(raw.shadow_resistance))],
+      ['Arcane', plain(num(raw.arcane_resistance))],
+    ]),
+  ].filter((g) => g.stats.length > 0)
+  return groups.length ? groups : null
+}
+
+function normalizeTalents(raw: any): TalentTree[] | null {
+  if (!raw) return null
+  const groups: any[] = raw.specialization_groups ?? []
+  const active = groups.find((g) => g.is_active) ?? groups[0]
+  const specs: any[] = active?.specializations ?? raw.specializations ?? []
+  const trees = specs
+    .map((s): TalentTree => ({
+      name: s.specialization_name ?? text(s.specialization) ?? 'Talents',
+      points: s.spent_points ?? (s.talents ?? []).reduce((n: number, t: any) => n + (t.talent_rank ?? 0), 0),
+      talents: (s.talents ?? []).map((t: any) => ({
+        name: text(t.talent) ?? text(t.spell_tooltip?.spell) ?? 'Talent',
+        rank: t.talent_rank ?? null,
+        description: t.spell_tooltip?.description ?? null,
+      })),
+    }))
+    .filter((t) => t.name)
+  return trees.length ? trees : null
+}
+
+function normalizeProfessions(raw: any): Profession[] | null {
+  if (!raw) return null
+  const one = (p: any, secondary: boolean): Profession => {
+    const tier = p.tiers?.[p.tiers.length - 1]
+    return {
+      name: text(p.profession) ?? 'Profession',
+      skill: p.skill_points ?? tier?.skill_points ?? null,
+      max: p.max_skill_points ?? tier?.max_skill_points ?? null,
+      secondary,
+    }
+  }
+  const list = [...(raw.primaries ?? []).map((p: any) => one(p, false)), ...(raw.secondaries ?? []).map((p: any) => one(p, true))]
+  return list
+}
+
+function normalizeAchievements(raw: any) {
+  if (!raw) return null
+  const recent: Achievement[] = (raw.achievements ?? [])
+    .filter((a: any) => a.completed_timestamp)
+    .sort((a: any, b: any) => b.completed_timestamp - a.completed_timestamp)
+    .slice(0, 10)
+    .map((a: any) => ({ name: text(a.achievement) ?? 'Achievement', completedAt: a.completed_timestamp }))
+  return { total: raw.total_quantity ?? null, points: raw.total_points ?? null, recent }
+}
+
+function normalizePvp(raw: any) {
+  if (!raw) return null
+  const hk = raw.honorable_kills ?? raw.honorable_kills_count ?? null
+  const rank = text(raw.pvp_rank) ?? text(raw.honor_rank) ?? null
+  return hk == null && !rank ? null : { honorableKills: hk, rank }
+}
+
+function normalizeMedia(raw: any) {
+  const asset = (...keys: string[]) => {
+    for (const k of keys) {
+      const v = raw?.assets?.find((a: any) => a.key === k)?.value
+      if (v) return v as string
+    }
+    return null
+  }
+  return { avatar: asset('avatar'), inset: asset('inset'), main: asset('main-raw', 'main') }
+}
+
+// ---------- Public API ----------
+
+type Details = Omit<ReturnType<typeof normalizeDetails>, 'equipment'> & { equipmentRaw: any }
+
+const SUBPATHS = ['/equipment', '/character-media', '/statistics', '/specializations', '/professions', '/achievements', '/pvp-summary']
+
+async function fetchDetails(slug: string) {
+  const [equipment, media, statistics, specializations, professions, achievements, pvp] = await Promise.all(
+    SUBPATHS.map((sub) => bnet(charPath(slug, sub), 'profile').catch(() => null)),
+  )
+  return { equipmentRaw: equipment, ...normalizeDetails(media, statistics, specializations, professions, achievements, pvp) }
+}
+
+function normalizeDetails(media: any, statistics: any, specializations: any, professions: any, achievements: any, pvp: any) {
+  return {
+    media: normalizeMedia(media),
+    stats: normalizeStats(statistics),
+    talents: normalizeTalents(specializations),
+    professions: normalizeProfessions(professions),
+    achievements: normalizeAchievements(achievements),
+    pvp: normalizePvp(pvp),
+  }
+}
+
+export async function getCharacter(slugInput: string, opts: { force?: boolean } = {}): Promise<CharacterData> {
+  const slug = slugInput.toLowerCase()
+  if (serverConfig.demo) {
+    return { character: demoCharacter(slug), fetchedAt: Date.now() - 8 * 60_000, stale: false, demo: true }
+  }
+
+  const keys = { summary: `summary:${slug}`, details: `character:${slug}`, history: historyKey(slug) }
+  const budget = { left: SUBREQUEST_BUDGET - 3 } // token, database setup, final write
+  const saved = await getMany(Object.values(keys))
+  budget.left--
+  const writes = new Writes()
+  let stale = false
+
+  let summary = saved.get(keys.summary) as Entry<any> | undefined
+  if (opts.force || !isFresh(summary, serverConfig.characterTtl)) {
+    try {
+      budget.left--
+      const fresh = await bnet(charPath(slug), 'profile')
+      if (!fresh) return { character: null, fetchedAt: Date.now(), stale: false, demo: false }
+      summary = { data: fresh, fetchedAt: Date.now() }
+      writes.set(keys.summary, fresh)
+    } catch (err) {
+      if (!summary) throw err
+      stale = true
+    }
+  }
+
+  let details = saved.get(keys.details) as Entry<Details> | undefined
+  if (opts.force || !isFresh(details, serverConfig.characterTtl)) {
+    try {
+      budget.left -= SUBPATHS.length
+      const fresh = await fetchDetails(slug)
+      details = { data: fresh, fetchedAt: Date.now() }
+      writes.set(keys.details, fresh)
+    } catch (err) {
+      if (!details) throw err
+      stale = true
+    }
+  }
+
+  const s = summary!.data
+  const d = details!.data
+  const itemIds: number[] = (d.equipmentRaw?.equipped_items ?? []).map((it: any) => it.item?.id).filter(Boolean)
+  const icons = await resolveIcons(itemIds, budget, writes)
+  const history = s.level ? recordLevel(slug, s.level, saved.get(keys.history), writes) : (saved.get(keys.history)?.data ?? [])
+  await writes.flush().catch((e) => console.error('[character] saving to the database failed', e))
+
+  const character: Character = {
+    slug,
+    name: s.name ?? slug,
+    surname: s.surname ?? null,
+    title: text(s.active_title)?.replace('%s', '').trim() || null,
+    level: s.level ?? 0,
+    className: text(s.character_class) ?? 'Unknown',
+    classId: s.character_class?.id ?? 0,
+    raceName: text(s.race) ?? 'Unknown',
+    gender: text(s.gender),
+    faction: text(s.faction),
+    guild: text(s.guild),
+    ruleset: text(s.ruleset),
+    achievementPoints: s.achievement_points ?? null,
+    itemLevel: s.equipped_item_level ?? s.average_item_level ?? null,
+    lastLogin: s.last_login_timestamp ?? null,
+    media: d.media,
+    equipment: normalizeEquipment(d.equipmentRaw, icons),
+    stats: d.stats,
+    talents: d.talents,
+    professions: d.professions,
+    achievements: d.achievements,
+    pvp: d.pvp,
+    history,
+  }
+
+  return { character, fetchedAt: Math.min(summary!.fetchedAt, details!.fetchedAt), stale, demo: false }
+}
+
+export async function refreshCharacter(slugInput: string): Promise<RefreshResult> {
+  const slug = slugInput.toLowerCase()
+  if (serverConfig.demo) return { ok: true }
+  const saved = (await getMany([`character:${slug}`])).get(`character:${slug}`)
+  const wait = saved ? Math.ceil((saved.fetchedAt + serverConfig.refreshCooldown - Date.now()) / 1000) : 0
+  if (wait > 0) return { ok: false, retryInSeconds: wait }
+  await getCharacter(slug, { force: true })
+  return { ok: true }
+}

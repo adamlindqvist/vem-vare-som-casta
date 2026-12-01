@@ -1,0 +1,29 @@
+{
+  "name": "vem-vare-som-casta",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev --port 3000",
+    "build": "vite build",
+    "preview": "vite preview --port 3000",
+    "typecheck": "tsc --noEmit",
+    "mock-api": "node scripts/mock-blizzard.mjs"
+  },
+  "dependencies": {
+    "@tanstack/react-start": "^1.169.5",
+    "marked": "^16.4.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.1.7"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}
