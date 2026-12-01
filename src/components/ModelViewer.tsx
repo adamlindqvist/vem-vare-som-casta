@@ -3,7 +3,7 @@ import type { CharacterModel } from '../lib/types'
 
 /**
  * Wowhead's 3D model viewer (ZamModelViewer, WebGL), drawing the character from files the data run
- * saved under public/modelviewer/ (src/server/modelviewer.ts). The race model alone is about 30 MB,
+ * saved under public/modelviewer/ (src/server/modelviewer.ts). The race model alone is about 30 MB (13 MB gzipped by Pages),
  * so nothing is downloaded until the visitor asks for it.
  */
 const base = () => `${import.meta.env.BASE_URL}modelviewer/classicplus/`

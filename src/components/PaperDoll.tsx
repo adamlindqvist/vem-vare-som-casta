@@ -42,7 +42,7 @@ export function PaperDoll({ character: c }: { character: Character }) {
                 Visa bilden
               </button>
             ) : (
-              <button type="button" className="button button--small" onClick={() => setView('3d')} title="Laddar ner ungefär 30 MB">
+              <button type="button" className="button button--small" onClick={() => setView('3d')} title="Laddar ner ungefär 15 MB">
                 Visa i 3D
               </button>
             )}

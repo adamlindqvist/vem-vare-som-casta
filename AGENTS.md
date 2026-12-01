@@ -6,7 +6,7 @@ Guild website for VEM VARE SOM CASTA, a Horde guild on the PvP ruleset of WoW: F
 
 - Front page: guild name, latest news, class composition.
 - /roster: every guild member, search, class filter, sorting (state in URL search params), "Updated X ago · updates every hour".
-- /character/$slug: armory page on one page, no tabs. The left column has a compact paper doll (gear icons down both sides, weapons below, character render in the middle; "Visa i 3D" swaps the render for Wowhead's 3D model viewer, loaded only on click because the race model alone is about 30 MB) and attributes; the right column has talent trees drawn like the in-game talent frame, then professions, PvP, achievements and level history. Item and talent tooltips in the game's style, placed next to the hovered icon (src/components/Tooltip.tsx, rendered in `<body>`).
+- /character/$slug: armory page on one page, no tabs. The left column has a compact paper doll (gear icons down both sides, weapons below, character render in the middle; "Visa i 3D" swaps the render for Wowhead's 3D model viewer, loaded only on click because a view downloads about 15 MB: the race model is about 30 MB, gzipped to 13 MB by Pages) and attributes; the right column has talent trees drawn like the in-game talent frame, then professions, PvP, achievements and level history. Item and talent tooltips in the game's style, placed next to the hovered icon (src/components/Tooltip.tsx, rendered in `<body>`).
 - /news: Markdown posts in content/news/, written in Swedish.
 - Applications were removed on purpose (may come back later).
 
