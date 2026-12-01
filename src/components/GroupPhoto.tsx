@@ -29,7 +29,7 @@ export function GroupPhoto({ members }: { members: RosterMember[] }) {
   const rows = [posed.slice(frontCount), posed.slice(0, frontCount)].filter((r) => r.length > 0)
 
   return (
-    <section className="group-photo" aria-label="The guild">
+    <section className="group-photo" aria-label="Guilden">
       {rows.map((row, i) => (
         <div
           key={i}

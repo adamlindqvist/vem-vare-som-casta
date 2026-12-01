@@ -23,7 +23,7 @@ export const Route = createFileRoute('/roster')({
   component: Roster,
   errorComponent: ({ error }) => (
     <main className="page">
-      <p className="notice notice--error">Couldn't load the roster: {errorMessage(error)}</p>
+      <p className="notice notice--error">Kunde inte ladda rostern: {errorMessage(error)}</p>
     </main>
   ),
 })
@@ -76,7 +76,7 @@ function Roster() {
         <div>
           <h1>Roster</h1>
           <p className="muted">
-            {data.members.length} members in {data.guild.name}
+            {data.members.length} medlemmar i {data.guild.name}
           </p>
         </div>
         {!data.demo && <UpdatedAt fetchedAt={data.fetchedAt} />}
@@ -84,19 +84,19 @@ function Roster() {
 
       <div className="toolbar">
         <label className="field">
-          <span className="visually-hidden">Search by name</span>
+          <span className="visually-hidden">Sök på namn</span>
           <input
             className="input"
             type="search"
-            placeholder="Search by name"
+            placeholder="Sök på namn"
             value={search.q ?? ''}
             onChange={(e) => set({ q: e.target.value || undefined })}
           />
         </label>
         <label className="field">
-          <span className="visually-hidden">Class</span>
+          <span className="visually-hidden">Klass</span>
           <select className="select" value={search.class ?? ''} onChange={(e) => set({ class: e.target.value || undefined })}>
-            <option value="">All classes</option>
+            <option value="">Alla klasser</option>
             {classes.map((c) => (
               <option key={c}>{c}</option>
             ))}
@@ -108,10 +108,10 @@ function Roster() {
         <table className="roster">
           <thead>
             <tr>
-              {header('name', 'Name')}
+              {header('name', 'Namn')}
               {header('level', 'Level', 'num')}
-              <th className="hide-sm">Race</th>
-              {header('class', 'Class', 'hide-sm')}
+              <th className="hide-sm">Ras</th>
+              {header('class', 'Klass', 'hide-sm')}
               {header('rank', 'Rank')}
             </tr>
           </thead>
@@ -138,15 +138,15 @@ function Roster() {
         </table>
         {rows.length === 0 && (
           <p className="empty">
-            No members match.{' '}
+            Inga medlemmar matchar.{' '}
             <button className="button button--small" onClick={() => set({ q: undefined, class: undefined })}>
-              Clear filters
+              Rensa filter
             </button>
           </p>
         )}
       </div>
       <p className="muted" style={{ marginTop: '1rem', fontSize: '0.9rem' }}>
-        New members show up within an hour once they've reached level 10 and logged out once.
+        Nya medlemmar dyker upp inom en timme när de har nått level 10 och loggat ut en gång.
       </p>
     </main>
   )

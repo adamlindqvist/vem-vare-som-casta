@@ -1,13 +1,13 @@
 # Project context
 
-Guild website for VEM VARE SOM CASTA, a Horde guild on the PvP ruleset of WoW: Forever, EU. Adam is the product owner and makes the decisions. He writes in Swedish; the site itself is in English, except news (see /news).
+Guild website for VEM VARE SOM CASTA, a Horde guild on the PvP ruleset of WoW: Forever, EU. Adam is the product owner and makes the decisions. He writes in Swedish, and the site is in Swedish (html lang="sv", dates and numbers sv-SE; the stats panel keeps the game's number format), except WoW terms, which stay in English as players use them: class and race names, PvP, roster, gear, stats, talents, professions, achievements, honorable kills, battlegrounds, item level, level, rank, slot and stat names, tooltip text.
 
 ## What it does
 
 - Front page: guild name, latest news, class composition.
 - /roster: every guild member, search, class filter, sorting (state in URL search params), "Updated X ago · updates every hour".
 - /character/$slug: armory page on one page, no tabs. The left column has a compact paper doll (gear icons down both sides, weapons below, character render in the middle) and attributes; the right column has talent trees drawn like the in-game talent frame, then professions, PvP, achievements and level history. Item and talent tooltips in the game's style, placed next to the hovered icon (src/components/Tooltip.tsx, rendered in `<body>`).
-- /news: Markdown posts in content/news/. News is in Swedish: posts, the news headings and links (nav, front page, /news), and dates (sv-SE); news markup carries lang="sv".
+- /news: Markdown posts in content/news/, written in Swedish.
 - Applications were removed on purpose (may come back later).
 
 ## Stack
@@ -58,7 +58,7 @@ Roster is fetched every run; characters 50 min (just under the hourly schedule);
 - Brief: look like Blizzard's armory, Warcraft feel. Dark blue-black, gold, Horde red accents.
 - Type: Cinzel (display) and Alegreya Sans (body) from Google Fonts. All styling in src/styles.css with tokens in :root.
 - The paper-doll armory is the one bold element; keep everything else quiet. No Blizzard logos or artwork beyond what the API returns (item icons, character renders, class icons from render.worldofwarcraft.com).
-- Copy: sentence case, plain verbs, errors say what happened and what to do.
+- Copy: Swedish, sentence case, plain verbs, errors say what happened and what to do.
 
 ## Guild settings
 

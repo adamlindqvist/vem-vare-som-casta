@@ -26,11 +26,11 @@ function Hero({ name, faction, ruleset }: { name: string; faction: string; rules
       </div>
       <div className="hero__actions">
         <Link to="/roster" className="button button--primary">
-          See the roster
+          Se rostern
         </Link>
         {guildConfig.discordInvite && (
           <a href={guildConfig.discordInvite} className="button">
-            Join our Discord
+            Gå med i vår Discord
           </a>
         )}
       </div>
@@ -40,7 +40,7 @@ function Hero({ name, faction, ruleset }: { name: string; faction: string; rules
 
 function News() {
   return (
-    <section lang="sv">
+    <section>
       <div className="section-head">
         <h2>Nyheter</h2>
         <Link to="/news">Alla nyheter</Link>
@@ -51,7 +51,7 @@ function News() {
         <ul className="news-list">
           {newsPosts.slice(0, 3).map((p) => (
             <li className="news-item" key={p.slug}>
-              <time dateTime={p.date}>{formatDate(Date.parse(p.date), 'sv-SE')}</time>
+              <time dateTime={p.date}>{formatDate(Date.parse(p.date))}</time>
               <h3>
                 <Link to="/news/$slug" params={{ slug: p.slug }}>
                   {p.title}
@@ -85,13 +85,13 @@ function Home() {
         <News />
         <section>
           <div className="section-head">
-            <h2>Our classes</h2>
+            <h2>Våra klasser</h2>
             <Link to="/roster">Roster</Link>
           </div>
           <p className="summary-line">
-            {members.length} members{atCap > 0 && `, ${atCap} at level 60`}.
+            {members.length} medlemmar{atCap > 0 && `, ${atCap} på level 60`}.
           </p>
-          <div className="composition" role="img" aria-label="Members per class">
+          <div className="composition" role="img" aria-label="Medlemmar per klass">
             {counts.map((c) => (
               <span key={c.id} style={{ width: `${(c.n / members.length) * 100}%`, background: classColor(c.id) }} />
             ))}
@@ -100,7 +100,7 @@ function Home() {
             {counts.map((c) => (
               <li key={c.id}>
                 {classIcon(c.id) && <img src={classIcon(c.id)!} alt="" />}
-                <span style={{ color: classColor(c.id) }}>{CLASSES[c.id]?.name ?? 'Other'}</span>
+                <span style={{ color: classColor(c.id) }}>{CLASSES[c.id]?.name ?? 'Övrigt'}</span>
                 <b>{c.n}</b>
               </li>
             ))}
@@ -115,7 +115,7 @@ function Home() {
 function HomeWithoutRoster({ error }: { error: unknown }) {
   return (
     <main className="page">
-      <p className="notice notice--error">Couldn't load the roster: {errorMessage(error)}</p>
+      <p className="notice notice--error">Kunde inte ladda rostern: {errorMessage(error)}</p>
       <Hero name={guildConfig.name} faction={guildConfig.faction} ruleset={guildConfig.ruleset} />
       <News />
     </main>

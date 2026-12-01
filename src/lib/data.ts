@@ -20,13 +20,13 @@ const loadJson = createIsomorphicFn()
   .client(async (path: string) => {
     const res = await fetch(`${import.meta.env.BASE_URL}data/${path.split('/').map(encodeURIComponent).join('/')}`)
     if (res.status === 404 || !res.headers.get('content-type')?.includes('json')) return null
-    if (!res.ok) throw new Error(`The server answered ${res.status}. Try reloading the page.`)
+    if (!res.ok) throw new Error(`Servern svarade ${res.status}. Försök ladda om sidan.`)
     return res.json()
   })
 
 export async function loadRoster(): Promise<RosterData> {
   const data = await loadJson('roster.json')
-  if (!data) throw new Error('No guild data yet. Run npm run fetch-data.')
+  if (!data) throw new Error('Ingen guilddata än. Kör npm run fetch-data.')
   return data
 }
 

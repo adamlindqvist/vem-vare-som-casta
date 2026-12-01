@@ -1,21 +1,21 @@
 export function timeAgo(ts: number, now = Date.now()) {
   const s = Math.max(0, Math.round((now - ts) / 1000))
-  if (s < 45) return 'just now'
+  if (s < 45) return 'nyss'
   const m = Math.round(s / 60)
-  if (m < 60) return `${m} min ago`
+  if (m < 60) return `för ${m} min sedan`
   const h = Math.round(m / 60)
-  if (h < 24) return `${h} h ago`
+  if (h < 24) return `för ${h} tim sedan`
   const d = Math.round(h / 24)
-  if (d < 30) return `${d} ${d === 1 ? 'day' : 'days'} ago`
+  if (d < 30) return `för ${d} ${d === 1 ? 'dag' : 'dagar'} sedan`
   return formatDate(ts)
 }
 
-export function formatDate(ts: number, locale: 'en-GB' | 'sv-SE' = 'en-GB') {
-  return new Date(ts).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
+export function formatDate(ts: number) {
+  return new Date(ts).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 export function formatNumber(n: number) {
-  return n.toLocaleString('en-GB')
+  return n.toLocaleString('sv-SE')
 }
 
 export function fullName(name: string, surname: string | null) {

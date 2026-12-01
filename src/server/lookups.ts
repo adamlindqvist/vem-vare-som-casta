@@ -25,5 +25,5 @@ export async function resolveLookups(cached: Entry<Lookups> | undefined, writes:
   }
 }
 
-export const className = (l: Lookups, id: number) => l.classes[id] || CLASSES[id]?.name || 'Unknown'
-export const raceName = (l: Lookups, id: number) => l.races[id] || RACES[id] || 'Unknown'
+export const className = (l: Lookups, id: number) => l.classes[id] || CLASSES[id]?.name || 'Okänd'
+export const raceName = (l: Lookups, id: number) => l.races[id] || RACES[id] || 'Okänd'

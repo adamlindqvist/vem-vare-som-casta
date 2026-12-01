@@ -8,7 +8,7 @@ export function ItemSlot({ slot, item }: { slot: string; item?: Item }) {
 
   if (!item) {
     return (
-      <div className="slot slot--empty" role="img" aria-label={`${SLOT_NAMES[slot]}, empty`}>
+      <div className="slot slot--empty" role="img" aria-label={`${SLOT_NAMES[slot]}, tom`}>
         <img src={iconUrl(EMPTY_SLOT_ICON[slot] ?? 'inv_misc_questionmark')} alt="" loading="lazy" />
       </div>
     )

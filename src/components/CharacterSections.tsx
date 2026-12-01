@@ -17,7 +17,7 @@ export function CharacterSections({ character: c, talentLayout }: { character: C
         <Section title="Gear">
           <PaperDoll character={c} />
         </Section>
-        <Section title="Attributes">
+        <Section title="Stats">
           <Stats c={c} />
         </Section>
       </div>
@@ -34,7 +34,7 @@ export function CharacterSections({ character: c, talentLayout }: { character: C
         <Section title="Achievements">
           <Achievements c={c} />
         </Section>
-        <Section title="Level history">
+        <Section title="Levelhistorik">
           <LevelHistory points={c.history} level={c.level} />
         </Section>
       </div>
@@ -55,7 +55,7 @@ function Section({ title, sub, children }: { title: string; sub?: string; childr
 }
 
 const Missing = ({ what }: { what: string }) => (
-  <p className="muted">Blizzard's API doesn't return {what} for this character yet. It'll show up here once it does.</p>
+  <p className="muted">Blizzards API returnerar inte {what} för den här karaktären än. Det dyker upp här så fort det gör det.</p>
 )
 
 function Stats({ c }: { c: Character }) {
@@ -100,7 +100,7 @@ function Talents({ c, layout }: { c: Character; layout: ClassTalents | null }) {
               ))}
             </ul>
           ) : (
-            <p className="muted">No points spent.</p>
+            <p className="muted">Inga poäng placerade.</p>
           )}
         </div>
       ))}
@@ -110,14 +110,14 @@ function Talents({ c, layout }: { c: Character; layout: ClassTalents | null }) {
 
 function Professions({ c }: { c: Character }) {
   if (!c.professions) return <Missing what="professions" />
-  if (c.professions.length === 0) return <p className="muted">{c.name} hasn't learned a profession yet.</p>
+  if (c.professions.length === 0) return <p className="muted">{c.name} har inte lärt sig någon profession än.</p>
   return (
     <div className="bars">
       {c.professions.map((p) => (
         <div key={p.name}>
           <div className="bar__label">
             <span>
-              {p.name} {p.secondary && <span className="muted">(secondary)</span>}
+              {p.name} {p.secondary && <span className="muted">(sekundär)</span>}
             </span>
             <span className="muted">
               {p.skill ?? '?'} / {p.max ?? '?'}
@@ -147,13 +147,13 @@ function Achievements({ c }: { c: Character }) {
         {a.total != null && (
           <div className="big-number">
             <strong>{formatNumber(a.total)}</strong>
-            <span className="muted">Achievements earned</span>
+            <span className="muted">Avklarade achievements</span>
           </div>
         )}
       </div>
       {a.recent.length > 0 && (
         <>
-          <h3 className="bg-heading">Most recent</h3>
+          <h3 className="bg-heading">Senaste</h3>
           <ul className="ach-list">
             {a.recent.map((x) => (
               <li key={x.name + x.completedAt}>
@@ -169,7 +169,7 @@ function Achievements({ c }: { c: Character }) {
 }
 
 function Pvp({ c, bgs }: { c: Character; bgs: Battleground[] | undefined }) {
-  if (!c.pvp) return <Missing what="PvP stats" />
+  if (!c.pvp) return <Missing what="PvP-statistik" />
   return (
     <>
       <div className="big-numbers">
@@ -190,7 +190,7 @@ function Pvp({ c, bgs }: { c: Character; bgs: Battleground[] | undefined }) {
       {bgs && (
         <>
           <h3 className="bg-heading">Battlegrounds</h3>
-          {bgs.length ? <BattlegroundTable rows={bgs} /> : <p className="muted">No battlegrounds played yet.</p>}
+          {bgs.length ? <BattlegroundTable rows={bgs} /> : <p className="muted">Inga battlegrounds spelade än.</p>}
         </>
       )}
     </>
@@ -201,8 +201,8 @@ const winRate = (b: Battleground) => (b.played ? `${Math.round((b.won / b.played
 
 function BattlegroundTable({ rows }: { rows: Battleground[] }) {
   const total: Battleground = rows.reduce(
-    (t, b) => ({ name: 'Total', played: t.played + b.played, won: t.won + b.won, lost: t.lost + b.lost }),
-    { name: 'Total', played: 0, won: 0, lost: 0 },
+    (t, b) => ({ name: 'Totalt', played: t.played + b.played, won: t.won + b.won, lost: t.lost + b.lost }),
+    { name: 'Totalt', played: 0, won: 0, lost: 0 },
   )
   const row = (b: Battleground) => (
     <>
@@ -219,10 +219,10 @@ function BattlegroundTable({ rows }: { rows: Battleground[] }) {
         <thead>
           <tr>
             <th>Battleground</th>
-            <th className="num">Played</th>
-            <th className="num">Won</th>
-            <th className="num">Lost</th>
-            <th className="num">Win rate</th>
+            <th className="num">Spelade</th>
+            <th className="num">Vunna</th>
+            <th className="num">Förlorade</th>
+            <th className="num">Vinstandel</th>
           </tr>
         </thead>
         <tbody>
@@ -245,7 +245,7 @@ function LevelHistory({ points, level }: { points: LevelPoint[]; level: number }
   if (points.length < 2)
     return (
       <p className="muted">
-        The site started tracking this character at level {points[0]?.level ?? level}. The chart fills in as they level up.
+        Sajten började följa den här karaktären på level {points[0]?.level ?? level}. Grafen fylls på när karaktären levlar.
       </p>
     )
   const W = 760, H = 260, P = { l: 36, r: 12, t: 12, b: 28 }
@@ -259,7 +259,7 @@ function LevelHistory({ points, level }: { points: LevelPoint[]; level: number }
   d += ` H${x(t1)}`
   const gridLevels = [0, 10, 20, 30, 40, 50, 60]
   return (
-    <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Level over time, from ${points[0].level} to ${level}`}>
+    <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Level över tid, från ${points[0].level} till ${level}`}>
       {gridLevels.map((l) => (
         <g key={l}>
           <line x1={P.l} x2={W - P.r} y1={y(l)} y2={y(l)} stroke="#262b35" />
@@ -270,7 +270,7 @@ function LevelHistory({ points, level }: { points: LevelPoint[]; level: number }
       ))}
       <text x={P.l} y={H - 8}>{formatDate(t0)}</text>
       <text x={W - P.r} y={H - 8} textAnchor="end">
-        Today
+        Idag
       </text>
       <path d={d} fill="none" stroke="#e9b44c" strokeWidth="2.5" strokeLinejoin="round" />
       <circle cx={x(points[points.length - 1].t)} cy={y(points[points.length - 1].level)} r="4" fill="#ffd57d" />

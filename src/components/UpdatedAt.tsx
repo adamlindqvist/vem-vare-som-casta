@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { timeAgo } from '../lib/format'
 
 /**
- * "Updated 23 min ago · updates every hour". The pages are built ahead of time, so the text is
+ * "Uppdaterad för 23 min sedan · uppdateras varje timme". The pages are built ahead of time, so the text is
  * recomputed in the browser right away and then every 30 seconds.
  */
 export function UpdatedAt({ fetchedAt }: { fetchedAt: number }) {
@@ -14,14 +14,14 @@ export function UpdatedAt({ fetchedAt }: { fetchedAt: number }) {
     return () => clearInterval(id)
   }, [])
 
-  const exact = new Date(fetchedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+  const exact = new Date(fetchedAt).toLocaleString('sv-SE', { dateStyle: 'medium', timeStyle: 'short' })
   return (
     <p className="updated">
-      Updated{' '}
+      Uppdaterad{' '}
       <time dateTime={new Date(fetchedAt).toISOString()} title={exact} suppressHydrationWarning>
         {timeAgo(fetchedAt)}
       </time>{' '}
-      · updates every hour
+      · uppdateras varje timme
     </p>
   )
 }

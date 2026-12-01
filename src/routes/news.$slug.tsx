@@ -11,7 +11,7 @@ export const Route = createFileRoute('/news/$slug')({
   head: ({ loaderData }) => ({ meta: [{ title: loaderData?.title ?? 'Nyheter' }] }),
   component: Post,
   notFoundComponent: () => (
-    <main className="page prose" lang="sv">
+    <main className="page prose">
       <h1>Inlägget finns inte</h1>
       <p>
         Se <Link to="/news">alla nyheter</Link>.
@@ -24,10 +24,10 @@ function Post() {
   const post = Route.useLoaderData()
   return (
     <main className="page">
-      <article className="prose" lang="sv">
+      <article className="prose">
         <h1>{post.title}</h1>
         <p className="byline">
-          {formatDate(Date.parse(post.date), 'sv-SE')}
+          {formatDate(Date.parse(post.date))}
           {post.author && `, av ${post.author}`}
         </p>
         <div dangerouslySetInnerHTML={{ __html: post.html }} />

@@ -14,7 +14,7 @@ export function PaperDoll({ character: c }: { character: Character }) {
   if (c.achievements?.total != null) facts.push(['Achievements', formatNumber(c.achievements.total)])
 
   return (
-    <div className="doll" style={{ ['--class' as string]: classColor(c.classId) }} aria-label="Equipped gear" role="group">
+    <div className="doll" style={{ ['--class' as string]: classColor(c.classId) }} aria-label="Gear" role="group">
       <div className="doll__col">
         {LEFT_SLOTS.map((s) => (
           <ItemSlot key={s} slot={s} item={bySlot.get(s)} />
@@ -22,11 +22,11 @@ export function PaperDoll({ character: c }: { character: Character }) {
       </div>
       <div className="doll__center">
         {render ? (
-          <img className="doll__render" src={render} alt={`${c.name} in their current gear`} />
+          <img className="doll__render" src={render} alt={`${c.name} i nuvarande gear`} />
         ) : (
           <div className="doll__placeholder">
             {classIcon(c.classId) && <img src={classIcon(c.classId)!} alt="" />}
-            <span>The character picture shows up once Blizzard has rendered it.</span>
+            <span>Karaktärsbilden dyker upp när Blizzard har renderat den.</span>
           </div>
         )}
         {facts.length > 0 && (
