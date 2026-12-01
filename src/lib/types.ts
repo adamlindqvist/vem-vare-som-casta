@@ -61,7 +61,30 @@ export type Battleground = { name: string; played: number; won: number; lost: nu
 
 export type StatGroup = { name: string; stats: { label: string; value: string }[] }
 
-export type TalentTree = { name: string; points: number; talents: { name: string; rank: number | null; description: string | null }[] }
+/** Talents a character has spent points in. `id` (spec) and talent `id` are missing on data saved before trees were drawn. */
+export type TalentTree = {
+  id?: number
+  name: string
+  points: number
+  talents: { id?: number; name: string; rank: number | null; description: string | null }[]
+}
+
+/** One talent in a tree layout. `row` and `col` start at 1; `requires` holds node ids drawn as arrows into this one. */
+export type TalentNode = {
+  id: number
+  talentId: number | null
+  name: string
+  icon: string | null
+  row: number
+  col: number
+  maxRank: number
+  /** Description per rank, index 0 = rank 1. */
+  ranks: string[]
+  requires: number[]
+}
+export type TalentLayout = { specId: number; name: string; icon: string | null; nodes: TalentNode[] }
+/** public/data/talents/<classId>.json */
+export type ClassTalents = { classId: number; trees: TalentLayout[] }
 
 export type Profession = { name: string; skill: number | null; max: number | null; secondary: boolean }
 

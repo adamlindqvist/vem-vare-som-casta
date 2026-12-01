@@ -167,9 +167,11 @@ function normalizeTalents(raw: any): TalentTree[] | null {
   const specs: any[] = active?.specializations ?? raw.specializations ?? []
   const trees = specs
     .map((s): TalentTree => ({
+      id: typeof s.specialization?.id === 'number' ? s.specialization.id : undefined,
       name: s.specialization_name ?? text(s.specialization) ?? 'Talents',
       points: s.spent_points ?? (s.talents ?? []).reduce((n: number, t: any) => n + (t.talent_rank ?? 0), 0),
       talents: (s.talents ?? []).map((t: any) => ({
+        id: typeof t.talent?.id === 'number' ? t.talent.id : undefined,
         name: text(t.talent) ?? text(t.spell_tooltip?.spell) ?? 'Talent',
         rank: t.talent_rank ?? null,
         description: t.spell_tooltip?.description ?? null,

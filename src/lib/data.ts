@@ -1,5 +1,5 @@
 import { createIsomorphicFn } from '@tanstack/react-start'
-import type { CharacterData, RosterData } from './types'
+import type { CharacterData, ClassTalents, RosterData } from './types'
 
 /**
  * The pages read the JSON files that `npm run fetch-data` writes to public/data/.
@@ -34,4 +34,10 @@ export async function loadCharacter(slug: string): Promise<CharacterData | null>
   const clean = slug.trim().toLowerCase()
   if (!clean || clean.length > 80 || /[/?#\\.]/.test(clean)) return null
   return loadJson(`character/${clean}.json`)
+}
+
+/** Talent tree layout for a class, or null when it hasn't been fetched yet. */
+export async function loadTalents(classId: number): Promise<ClassTalents | null> {
+  if (!Number.isInteger(classId) || classId <= 0) return null
+  return loadJson(`talents/${classId}.json`)
 }

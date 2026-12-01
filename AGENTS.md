@@ -5,7 +5,7 @@ Guild website for VEM VARE SOM CASTA, a Horde guild on the PvP ruleset of WoW: F
 What it does
 Front page: guild name, latest news, class composition.
 /roster: every guild member, search, class filter, sorting (state in URL search params), "Updated X ago · updates every hour".
-/character/$slug: armory page styled like the in-game character sheet (gear down both sides, weapons below, character render in the middle), item tooltips in the game's style, tabs for stats, talents, professions, achievements, PvP and level history.
+/character/$slug: armory page on one page, no tabs: left column has a compact paper doll (gear icons down both sides, weapons below, character render in the middle) and attributes; right column has talent trees drawn like the in-game talent frame, then professions, PvP, achievements and level history. Item and talent tooltips in the game's style, placed next to the hovered icon (src/components/Tooltip.tsx, rendered in <body>).
 /news: Markdown posts in content/news/. News is in Swedish: posts, the news headings and links (nav, front page, /news), and dates (sv-SE); news markup carries lang="sv".
 Applications were removed on purpose (may come back later).
 Stack
@@ -52,4 +52,5 @@ Verified against the real API (2026-12-01)
 - Items flag is_subclass_hidden (rings, neck, trinkets, cloak, shirt); the tooltip hides the subclass then, like the game.
 - pvp_rank is a number (0 = none). Rank names per number are not confirmed, so it shows "Rank N".
 - pvp_map_statistics feeds the Battlegrounds table on the PvP tab (played, won, lost, win rate). Data saved before this was added has no battlegrounds field; the table hides until the next fetch.
+- Talent tree layouts come from /data/wow/talent-tree/{tree}/playable-specialization/{spec} (src/server/talents.ts), saved 30 days, at most 3 classes per run, written to public/data/talents/<classId>.json. Forever has its own talents, so no Classic talent database. Quirks: display_col keeps counting across a class's trees (1–4, 7–10, 14–17), a few nodes have raw positions ten times too large, and locked_by sometimes points at the talent below; talents.ts normalizes all three. Without a layout the page lists the talents instead.
 - Not used yet: the ammo slot, hunter pets, reputations.

@@ -4,6 +4,7 @@ import { Writes, getPrefix } from './db'
 import { serverConfig } from './config'
 import { getCharacter } from './character'
 import { getRoster, loadRoster } from './guild'
+import { resolveTalentLayouts } from './talents'
 
 /**
  * Run by `npm run fetch-data` (scripts/fetch-data.mjs) before each build, hourly in the deploy workflow.
@@ -18,6 +19,7 @@ const checkedKey = (slug: string) => `checked:${slug}`
 export async function writeSnapshot(outDir: string) {
   rmSync(outDir, { recursive: true, force: true })
   mkdirSync(join(outDir, 'character'), { recursive: true })
+  mkdirSync(join(outDir, 'talents'), { recursive: true })
   const write = (path: string, data: unknown) => writeFileSync(join(outDir, path), JSON.stringify(data))
 
   if (serverConfig.demo) {
@@ -63,14 +65,20 @@ export async function writeSnapshot(outDir: string) {
   const roster = await getRoster()
   write('roster.json', { ...roster, stale: roster.stale || stale })
   let pages = 0
+  const classIds: number[] = []
   for (const m of data.members) {
     const c = await getCharacter(m.slug, { offline: true })
     if (!c.character) continue
     write(`character/${m.slug}.json`, failed.has(m.slug) ? { ...c, stale: true } : c)
+    classIds.push(c.character.classId)
     pages++
   }
+
+  // Talent tree layouts, one file per class. Pages without one list the talents instead.
+  const layouts = await resolveTalentLayouts(classIds)
+  for (const [classId, layout] of layouts) write(`talents/${classId}.json`, layout)
   console.log(
     `[data] refreshed ${due.length - failed.size} of ${data.members.length} members` +
-      `${failed.size ? `, ${failed.size} failed` : ''}; ${pages} character pages`,
+      `${failed.size ? `, ${failed.size} failed` : ''}; ${pages} character pages; talent trees for ${layouts.size} classes`,
   )
 }

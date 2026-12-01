@@ -1,52 +1,55 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import type { ReactNode } from 'react'
 import { formatDate, formatNumber } from '../lib/format'
-import type { Battleground, Character, LevelPoint } from '../lib/types'
+import type { Battleground, Character, ClassTalents, LevelPoint } from '../lib/types'
+import { PaperDoll } from './PaperDoll'
+import { TalentTrees } from './TalentTrees'
 
-const TABS = ['Stats', 'Talents', 'Professions', 'Achievements', 'PvP', 'Level history'] as const
-type Tab = (typeof TABS)[number]
-
-export function CharacterTabs({ character }: { character: Character }) {
-  const [tab, setTab] = useState<Tab>('Stats')
-  const refs = useRef<(HTMLButtonElement | null)[]>([])
-
-  function onKey(e: KeyboardEvent, i: number) {
-    const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
-    if (!dir) return
-    const next = (i + dir + TABS.length) % TABS.length
-    setTab(TABS[next])
-    refs.current[next]?.focus()
-  }
-
+/**
+ * Everything on the character sheet on one page, no tabs: gear and attributes on the left,
+ * talents beside them and the rest underneath.
+ */
+export function CharacterSections({ character: c, talentLayout }: { character: Character; talentLayout: ClassTalents | null }) {
+  const split = c.talents && talentLayout ? talentLayout.trees.map((t) => c.talents!.find((x) => (x.id != null && x.id === t.specId) || x.name === t.name)?.points ?? 0) : c.talents?.map((t) => t.points)
+  const bgs = c.pvp?.battlegrounds as Battleground[] | undefined
   return (
-    <section className="tabs">
-      <div className="tablist" role="tablist" aria-label="Character details">
-        {TABS.map((t, i) => (
-          <button
-            key={t}
-            ref={(el) => {
-              refs.current[i] = el
-            }}
-            role="tab"
-            className="tab"
-            id={`tab-${i}`}
-            aria-selected={tab === t}
-            aria-controls="tabpanel"
-            tabIndex={tab === t ? 0 : -1}
-            onClick={() => setTab(t)}
-            onKeyDown={(e) => onKey(e, i)}
-          >
-            {t}
-          </button>
-        ))}
+    <div className="char-grid">
+      <div className="char-grid__side">
+        <Section title="Gear">
+          <PaperDoll character={c} />
+        </Section>
+        <Section title="Attributes">
+          <Stats c={c} />
+        </Section>
       </div>
-      <div className="tabpanel" role="tabpanel" id="tabpanel" aria-labelledby={`tab-${TABS.indexOf(tab)}`}>
-        {tab === 'Stats' && <Stats c={character} />}
-        {tab === 'Talents' && <Talents c={character} />}
-        {tab === 'Professions' && <Professions c={character} />}
-        {tab === 'Achievements' && <Achievements c={character} />}
-        {tab === 'PvP' && <Pvp c={character} />}
-        {tab === 'Level history' && <LevelHistory points={character.history} level={character.level} />}
+      <div className="char-grid__main">
+        <Section title="Talents" sub={split?.join(' / ')}>
+          <Talents c={c} layout={talentLayout} />
+        </Section>
+        <Section title="Professions">
+          <Professions c={c} />
+        </Section>
+        <Section title="PvP">
+          <Pvp c={c} bgs={bgs} />
+        </Section>
+        <Section title="Achievements">
+          <Achievements c={c} />
+        </Section>
+        <Section title="Level history">
+          <LevelHistory points={c.history} level={c.level} />
+        </Section>
       </div>
+    </div>
+  )
+}
+
+function Section({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
+  return (
+    <section className="sheet-section">
+      <h2 className="sheet-section__title">
+        {title}
+        {sub && <span className="sheet-section__sub">{sub}</span>}
+      </h2>
+      {children}
     </section>
   )
 }
@@ -58,9 +61,9 @@ const Missing = ({ what }: { what: string }) => (
 function Stats({ c }: { c: Character }) {
   if (!c.stats) return <Missing what="stats" />
   return (
-    <div className="stat-groups">
+    <div className="panel stat-groups">
       {c.stats.map((g) => (
-        <div className="panel" key={g.name}>
+        <div key={g.name}>
           <h3>{g.name}</h3>
           <dl className="kv">
             {g.stats.map((s) => (
@@ -76,33 +79,32 @@ function Stats({ c }: { c: Character }) {
   )
 }
 
-function Talents({ c }: { c: Character }) {
+function Talents({ c, layout }: { c: Character; layout: ClassTalents | null }) {
   if (!c.talents) return <Missing what="talents" />
+  if (layout) return <TalentTrees layout={layout} talents={c.talents} />
+  // No tree layout fetched for this class yet: list the talents with points in them.
   return (
-    <>
-      <p className="talent-split">{c.talents.map((t) => t.points).join(' / ')}</p>
-      <div className="talent-trees">
-        {c.talents.map((t) => (
-          <div className="panel talent-tree" key={t.name}>
-            <h3>{t.name}</h3>
-            <div className="talent-tree__points">{t.points}</div>
-            {t.talents.length > 0 ? (
-              <ul>
-                {t.talents.map((x) => (
-                  <li key={x.name}>
-                    {x.name}
-                    {x.rank != null && <span>{x.rank}</span>}
-                    {x.description && <p>{x.description}</p>}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="muted">No points spent.</p>
-            )}
-          </div>
-        ))}
-      </div>
-    </>
+    <div className="talent-list">
+      {c.talents.map((t) => (
+        <div className="panel" key={t.name}>
+          <h3>
+            {t.name} <span className="muted">{t.points}</span>
+          </h3>
+          {t.talents.length > 0 ? (
+            <ul>
+              {t.talents.map((x) => (
+                <li key={x.name}>
+                  {x.name}
+                  {x.rank != null && <span>{x.rank}</span>}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">No points spent.</p>
+          )}
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -151,7 +153,7 @@ function Achievements({ c }: { c: Character }) {
       </div>
       {a.recent.length > 0 && (
         <>
-          <h3 style={{ marginTop: '2rem' }}>Most recent</h3>
+          <h3 className="bg-heading">Most recent</h3>
           <ul className="ach-list">
             {a.recent.map((x) => (
               <li key={x.name + x.completedAt}>
@@ -166,32 +168,31 @@ function Achievements({ c }: { c: Character }) {
   )
 }
 
-function Pvp({ c }: { c: Character }) {
+function Pvp({ c, bgs }: { c: Character; bgs: Battleground[] | undefined }) {
   if (!c.pvp) return <Missing what="PvP stats" />
-  // Undefined on data saved before battlegrounds were parsed; hide the section until the next refresh.
-  const bgs = c.pvp.battlegrounds as Battleground[] | undefined
   return (
     <>
-    <div className="big-numbers">
-      {c.pvp.honorableKills != null && (
-        <div className="big-number">
-          <strong>{formatNumber(c.pvp.honorableKills)}</strong>
-          <span className="muted">Honorable kills</span>
-        </div>
+      <div className="big-numbers">
+        {c.pvp.honorableKills != null && (
+          <div className="big-number">
+            <strong>{formatNumber(c.pvp.honorableKills)}</strong>
+            <span className="muted">Honorable kills</span>
+          </div>
+        )}
+        {c.pvp.rank && (
+          <div className="big-number">
+            <strong>{c.pvp.rank}</strong>
+            <span className="muted">PvP rank</span>
+          </div>
+        )}
+      </div>
+      {/* Undefined on data saved before battlegrounds were parsed; hidden until the next fetch. */}
+      {bgs && (
+        <>
+          <h3 className="bg-heading">Battlegrounds</h3>
+          {bgs.length ? <BattlegroundTable rows={bgs} /> : <p className="muted">No battlegrounds played yet.</p>}
+        </>
       )}
-      {c.pvp.rank && (
-        <div className="big-number">
-          <strong>{c.pvp.rank}</strong>
-          <span className="muted">PvP rank</span>
-        </div>
-      )}
-    </div>
-    {bgs && (
-      <>
-        <h3 className="bg-heading">Battlegrounds</h3>
-        {bgs.length ? <BattlegroundTable rows={bgs} /> : <p className="muted">No battlegrounds played yet.</p>}
-      </>
-    )}
     </>
   )
 }

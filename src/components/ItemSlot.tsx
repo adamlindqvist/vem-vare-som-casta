@@ -1,40 +1,27 @@
-import { useId, useState } from 'react'
+import { FloatingTooltip, useTooltip } from './Tooltip'
 import { EMPTY_SLOT_ICON, SLOT_NAMES, iconUrl, qualityColor } from '../lib/wow'
 import type { Item } from '../lib/types'
 
+/** One gear slot on the paper doll: the icon only, the name and stats in a tooltip next to it. */
 export function ItemSlot({ slot, item }: { slot: string; item?: Item }) {
-  const [open, setOpen] = useState(false)
-  const tipId = useId()
+  const tip = useTooltip<HTMLButtonElement>()
 
   if (!item) {
     return (
-      <div className="slot slot--empty">
-        <div className="slot__icon">
-          <img src={iconUrl(EMPTY_SLOT_ICON[slot] ?? 'inv_misc_questionmark')} alt="" loading="lazy" />
-        </div>
-        <span className="slot__text">
-          <span className="slot__name muted">{SLOT_NAMES[slot]}</span>
-          <span className="slot__meta">Empty</span>
-        </span>
+      <div className="slot slot--empty" role="img" aria-label={`${SLOT_NAMES[slot]}, empty`}>
+        <img src={iconUrl(EMPTY_SLOT_ICON[slot] ?? 'inv_misc_questionmark')} alt="" loading="lazy" />
       </div>
     )
   }
 
-  const color = qualityColor(item.quality)
   return (
-    <div
-      className="slot"
-      style={{ ['--q' as string]: color }}
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-    >
+    <>
       <button
-        className="slot__icon"
-        aria-describedby={open ? tipId : undefined}
+        ref={tip.ref}
+        className="slot"
+        style={{ ['--q' as string]: qualityColor(item.quality) }}
         aria-label={`${item.name}, ${item.slotName}`}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
-        onClick={() => setOpen((o) => !o)}
+        {...tip.props}
       >
         <img
           src={item.icon ?? iconUrl('inv_misc_questionmark')}
@@ -43,23 +30,18 @@ export function ItemSlot({ slot, item }: { slot: string; item?: Item }) {
           onError={(e) => ((e.currentTarget as HTMLImageElement).src = iconUrl('inv_misc_questionmark'))}
         />
       </button>
-      <span className="slot__text">
-        <span className="slot__name" style={{ color }}>
-          {item.name}
-        </span>
-        <span className="slot__meta">
-          {item.itemLevel ? `Item level ${item.itemLevel}` : item.slotName}
-          {item.enchantments.length > 0 && ', enchanted'}
-        </span>
-      </span>
-      {open && <ItemTooltip id={tipId} item={item} />}
-    </div>
+      {tip.open && (
+        <FloatingTooltip anchor={tip.ref} id={tip.id}>
+          <ItemTooltip item={item} />
+        </FloatingTooltip>
+      )}
+    </>
   )
 }
 
-function ItemTooltip({ id, item }: { id: string; item: Item }) {
+function ItemTooltip({ item }: { item: Item }) {
   return (
-    <div className="tooltip" role="tooltip" id={id}>
+    <>
       <div className="tooltip__name" style={{ color: qualityColor(item.quality) }}>
         {item.name}
       </div>
@@ -116,6 +98,6 @@ function ItemTooltip({ id, item }: { id: string; item: Item }) {
         </div>
       )}
       {item.description && <div className="tooltip__desc tooltip__gap">"{item.description}"</div>}
-    </div>
+    </>
   )
 }

@@ -1,9 +1,8 @@
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
-import { CharacterTabs } from '../components/CharacterTabs'
+import { CharacterSections } from '../components/CharacterSections'
 import { DataNotices } from '../components/Notices'
-import { PaperDoll } from '../components/PaperDoll'
 import { UpdatedAt } from '../components/UpdatedAt'
-import { loadCharacter } from '../lib/data'
+import { loadCharacter, loadTalents } from '../lib/data'
 import { errorMessage, formatNumber, fullName, timeAgo } from '../lib/format'
 import { classColor, classIcon } from '../lib/wow'
 
@@ -11,7 +10,8 @@ export const Route = createFileRoute('/character/$slug')({
   loader: async ({ params }) => {
     const data = await loadCharacter(params.slug)
     if (!data?.character) throw notFound()
-    return data as typeof data & { character: NonNullable<typeof data.character> }
+    const talentLayout = data.character.talents ? await loadTalents(data.character.classId).catch(() => null) : null
+    return { ...data, character: data.character, talentLayout }
   },
   head: ({ loaderData }) => ({
     meta: [{ title: loaderData ? fullName(loaderData.character.name, loaderData.character.surname) : 'Character' }],
@@ -61,8 +61,7 @@ function CharacterPage() {
         {!data.demo && <UpdatedAt fetchedAt={data.fetchedAt} />}
       </header>
 
-      <PaperDoll character={c} />
-      <CharacterTabs character={c} />
+      <CharacterSections character={c} talentLayout={data.talentLayout} />
     </main>
   )
 }
