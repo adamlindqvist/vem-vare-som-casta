@@ -10,8 +10,8 @@ export function timeAgo(ts: number, now = Date.now()) {
   return formatDate(ts)
 }
 
-export function formatDate(ts: number) {
-  return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+export function formatDate(ts: number, locale: 'en-GB' | 'sv-SE' = 'en-GB') {
+  return new Date(ts).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 export function formatNumber(n: number) {

@@ -1,12 +1,12 @@
 Project context for Claude Code
 
-Guild website for VEM VARE SOM CASTA, a Horde guild on the PvP ruleset of WoW: Forever, EU. Adam is the product owner and makes the decisions. He writes in Swedish; the site itself is in English.
+Guild website for VEM VARE SOM CASTA, a Horde guild on the PvP ruleset of WoW: Forever, EU. Adam is the product owner and makes the decisions. He writes in Swedish; the site itself is in English, except news (see /news).
 
 What it does
 Front page: guild name, latest news, class composition.
 /roster: every guild member, search, class filter, sorting (state in URL search params), Refresh button.
 /character/$slug: armory page styled like the in-game character sheet (gear down both sides, weapons below, character render in the middle), item tooltips in the game's style, tabs for stats, talents, professions, achievements, PvP and level history.
-/news: Markdown posts in content/news/.
+/news: Markdown posts in content/news/. News is in Swedish: posts, the news headings and links (nav, front page, /news), and dates (sv-SE); news markup carries lang="sv".
 Applications were removed on purpose (may come back later).
 Stack
 React 19 + TanStack Start, running on Node (22.13+, uses node:sqlite). Hosting is NOT decided yet (Adam will decide later); Cloudflare was removed on purpose. Develop and verify locally.

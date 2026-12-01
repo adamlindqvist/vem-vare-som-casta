@@ -1,15 +1,15 @@
 ---
-title: We're live on Forever
+title: Nu är vi igång på Forever
 date: 2026-11-04
 author: Börje Blyhagel
 ---
 
-The guild is founded on the PvP ruleset. Make your character, get to level 10 and log out once so you show up on this site's roster and armory.
+Guilden är grundad på PvP-servern. Skapa din karaktär, nå level 10 och logga ut en gång, så dyker du upp i rostern och armoryt här på sidan.
 
-## What we're doing first
+## Det här gör vi först
 
-- Levelling together in the evenings, usually from 19:00 server time.
-- Group runs of Ragefire Chasm and Wailing Caverns for anyone under 25.
-- Keeping Crossroads safe. Ping in guild chat if you're ganked.
+- Levlar tillsammans på kvällarna, oftast från 19:00 servertid.
+- Gruppkörningar av Ragefire Chasm och Wailing Caverns för alla under level 25.
+- Håller Crossroads säkert. Skriv i guildchatten om du blir gankad.
 
-New here? Whisper an officer in game to get an invite.
+Ny här? Whispra en officer i spelet för att få en invite.

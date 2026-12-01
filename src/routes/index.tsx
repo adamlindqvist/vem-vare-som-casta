@@ -38,18 +38,18 @@ function Hero({ name, faction, ruleset }: { name: string; faction: string; rules
 
 function News() {
   return (
-    <section>
+    <section lang="sv">
       <div className="section-head">
-        <h2>News</h2>
-        <Link to="/news">All news</Link>
+        <h2>Nyheter</h2>
+        <Link to="/news">Alla nyheter</Link>
       </div>
       {newsPosts.length === 0 ? (
-        <p className="muted">No news yet.</p>
+        <p className="muted">Inga nyheter än.</p>
       ) : (
         <ul className="news-list">
           {newsPosts.slice(0, 3).map((p) => (
             <li className="news-item" key={p.slug}>
-              <time dateTime={p.date}>{formatDate(Date.parse(p.date))}</time>
+              <time dateTime={p.date}>{formatDate(Date.parse(p.date), 'sv-SE')}</time>
               <h3>
                 <Link to="/news/$slug" params={{ slug: p.slug }}>
                   {p.title}
