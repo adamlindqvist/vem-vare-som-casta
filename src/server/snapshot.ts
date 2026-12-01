@@ -6,6 +6,7 @@ import { getCharacter } from './character'
 import { getRoster, loadRoster } from './guild'
 import { resolveTalentLayouts } from './talents'
 import { captureModels } from './modelviewer'
+import { buildLeaderboards, weekBases } from './leaderboards'
 import { achievementEvents, buildFeed, feedSince, levelEvents, rosterEvents } from './events'
 import type { Character } from '../lib/types'
 
@@ -18,6 +19,7 @@ import type { Character } from '../lib/types'
  *    with saved data. Members not refreshed this run use their saved data (no API calls).
  * 4. Saves the 3D model viewer's files for characters whose look changed (src/server/modelviewer.ts).
  * 5. Writes events.json, the front page's feed of level-ups, achievements, joins and leaves (src/server/events.ts).
+ * 6. Writes leaderboards.json from the game's statistics, all-time and this week (src/server/leaderboards.ts).
  */
 const checkedKey = (slug: string) => `checked:${slug}`
 
@@ -37,6 +39,9 @@ export async function writeSnapshot(outDir: string) {
       if (c.character) chars.push(c.character)
     }
     writeFeed(write, chars, [], new Set(chars.map((c) => c.slug)))
+    // Demo: pretend the week began with 90% of today's numbers.
+    const bases = new Map(chars.map((c) => [c.slug, Object.fromEntries(Object.entries(c.counters ?? {}).map(([k, v]) => [k, Math.floor(v * 0.9)]))]))
+    write('leaderboards.json', buildLeaderboards(chars, bases))
     console.log(`[data] demo data for ${roster.members.length} members (demo mode: no Blizzard API key, or DEMO_MODE=true)`)
     return
   }
@@ -108,6 +113,9 @@ export async function writeSnapshot(outDir: string) {
     await rosterEvents(data.members),
     new Set(characters.map((c) => c.character.slug)),
   )
+
+  const chars = characters.map((c) => c.character)
+  write('leaderboards.json', buildLeaderboards(chars, await weekBases(chars)))
 
   // Talent tree layouts, one file per class. Pages without one list the talents instead.
   const layouts = await resolveTalentLayouts(classIds)

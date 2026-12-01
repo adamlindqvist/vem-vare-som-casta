@@ -130,6 +130,8 @@ export type Character = {
   history: LevelPoint[]
   /** Set only when the viewer's files have been saved to public/modelviewer (src/server/modelviewer.ts). */
   model?: CharacterModel | null
+  /** The game's statistics by id (/achievements/statistics), e.g. "588" = Total Honorable Kills. Missing on data saved before they were fetched. */
+  counters?: Record<string, number> | null
 }
 
 export type CharacterData = Meta & { character: Character | null }
@@ -151,3 +153,10 @@ export type GuildEvent = {
   achievement?: string
 }
 export type EventsData = { events: GuildEvent[] }
+
+/** One leaderboard row. */
+export type LeaderRow = { slug: string; name: string; surname: string | null; classId: number; value: number }
+/** One statistic's leaderboard, all-time and for the current ISO week. */
+export type Leaderboard = { id: number; label: string; group: string; allTime: LeaderRow[]; week: LeaderRow[] }
+/** public/data/leaderboards.json. `week` is the ISO week the weekly numbers count from (Monday 00:00, Swedish time). */
+export type LeaderboardsData = { week: { key: string; start: string; end: string }; boards: Leaderboard[]; members: number; fetchedAt: number }

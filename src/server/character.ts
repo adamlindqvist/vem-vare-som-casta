@@ -207,6 +207,23 @@ function normalizeAchievements(raw: any) {
   return { total: raw.total_quantity ?? null, points: raw.total_points ?? null, recent }
 }
 
+/**
+ * The game's statistics (Character > Statistics in game): every number by statistic id, e.g. 588 = Total Honorable Kills.
+ * Categories nest; only numeric quantities are kept.
+ */
+function normalizeCounters(raw: any): Record<string, number> | null {
+  if (!raw || !Array.isArray(raw.categories)) return null
+  const out: Record<string, number> = {}
+  const walk = (cat: any) => {
+    for (const s of Array.isArray(cat?.statistics) ? cat.statistics : []) {
+      if (typeof s?.id === 'number' && typeof s.quantity === 'number' && Number.isFinite(s.quantity)) out[s.id] = s.quantity
+    }
+    for (const c of Array.isArray(cat?.sub_categories) ? cat.sub_categories : []) walk(c)
+  }
+  for (const c of raw.categories) walk(c)
+  return out
+}
+
 function normalizePvp(raw: any) {
   if (!raw) return null
   const hk = raw.honorable_kills ?? raw.honorable_kills_count ?? null
@@ -239,15 +256,19 @@ function normalizeMedia(raw: any) {
 
 // ---------- Public API ----------
 
-type Details = Omit<ReturnType<typeof normalizeDetails>, 'equipment'> & { equipmentRaw: any }
+type Details = Omit<ReturnType<typeof normalizeDetails>, 'equipment'> & { equipmentRaw: any; counters?: Record<string, number> | null }
 
-const SUBPATHS = ['/equipment', '/character-media', '/statistics', '/specializations', '/professions', '/achievements', '/pvp-summary', '/appearance']
+const SUBPATHS = ['/equipment', '/character-media', '/statistics', '/specializations', '/professions', '/achievements', '/pvp-summary', '/appearance', '/achievements/statistics']
 
 async function fetchDetails(slug: string) {
-  const [equipment, media, statistics, specializations, professions, achievements, pvp, appearance] = await Promise.all(
+  const [equipment, media, statistics, specializations, professions, achievements, pvp, appearance, counters] = await Promise.all(
     SUBPATHS.map((sub) => bnet(charPath(slug, sub), 'profile').catch(() => null)),
   )
-  return { equipmentRaw: equipment, ...normalizeDetails(media, statistics, specializations, professions, achievements, pvp, appearance) }
+  return {
+    equipmentRaw: equipment,
+    ...normalizeDetails(media, statistics, specializations, professions, achievements, pvp, appearance),
+    counters: normalizeCounters(counters),
+  }
 }
 
 function normalizeDetails(media: any, statistics: any, specializations: any, professions: any, achievements: any, pvp: any, appearance: any) {
@@ -342,6 +363,8 @@ export async function getCharacter(slugInput: string, opts: { force?: boolean; o
     pvp: d.pvp,
     history,
     model,
+    // Saved before statistics were fetched: none until the next refresh.
+    counters: d.counters ?? null,
   }
 
   return { character, fetchedAt: Math.min(summary!.fetchedAt, details!.fetchedAt), stale, demo: false }
