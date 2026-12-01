@@ -100,6 +100,37 @@ p { margin: 0; }
 .hero__actions { display: flex; gap: 0.75rem; justify-content: center; margin-top: 2rem; flex-wrap: wrap; }
 .home-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 2.5rem; margin-top: 2rem; }
 @media (max-width: 860px) { .home-grid { grid-template-columns: 1fr; } }
+
+/* Group photo: renders are 1600x1200 with the figure around x 250-1250, y 260-1020 (feet at the bottom).
+   Each figure box shows that 1000x760 crop; figures overlap by --overlap of their width. */
+.group-photo { --overlap: 0.5; position: relative; overflow-x: clip; margin-top: 0.5rem; padding-bottom: 1.5rem; }
+.group-photo::before {
+  content: ''; position: absolute; inset: 15% 5% 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgb(233 180 76 / 0.12), transparent);
+}
+.group-photo__row { display: flex; justify-content: center; align-items: flex-end; }
+.group-photo__row--back { --size: 0.82; margin-bottom: -9%; filter: brightness(0.7) saturate(0.85); }
+.group-photo__figure {
+  --w: calc(var(--size, 1) * min(280px, 100% / (var(--n) * (1 - var(--overlap)) + var(--overlap))));
+  position: relative; flex: none; width: var(--w); aspect-ratio: 1000 / 760; margin: 0 calc(var(--w) * var(--overlap) / -2);
+}
+.group-photo__figure img { position: absolute; max-width: none; width: 160%; left: -25%; top: -34.2%; pointer-events: none; transition: filter 0.15s; }
+.group-photo__figure::after {
+  content: ''; position: absolute; left: 25%; right: 25%; bottom: -2%; height: 8%; z-index: -1;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.6), transparent);
+}
+.group-photo__hit { position: absolute; inset: 5% 33% 0; z-index: 1; }
+.group-photo__figure:has(.group-photo__hit:hover, .group-photo__hit:focus-visible) { z-index: 2; }
+.group-photo__figure:has(.group-photo__hit:hover, .group-photo__hit:focus-visible) img { filter: brightness(1.25) drop-shadow(0 0 10px rgb(233 180 76 / 0.35)); }
+.group-photo__name {
+  position: absolute; left: 50%; bottom: -1.4rem; transform: translateX(-50%); white-space: nowrap; text-align: center;
+  padding: 0.25rem 0.6rem; border: 1px solid var(--bronze); border-radius: var(--radius-s); background: var(--tooltip-bg);
+  color: var(--gold-bright); font-family: var(--display); font-size: 0.85rem; line-height: 1.2;
+  opacity: 0; pointer-events: none; transition: opacity 0.15s;
+}
+.group-photo__name small { display: block; color: var(--muted); font-family: var(--body); font-size: 0.75rem; }
+.group-photo__hit:hover .group-photo__name, .group-photo__hit:focus-visible .group-photo__name { opacity: 1; }
+.group-photo__hit:hover { text-decoration: none; }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--bronze); }
 .news-list { display: grid; gap: 1.25rem; list-style: none; padding: 0; margin: 0; }
 .news-item h3 { font-size: 1.2rem; }

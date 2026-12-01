@@ -63,16 +63,23 @@ export async function writeSnapshot(outDir: string) {
 
   // Roster again, now with the levels just fetched merged in.
   const roster = await getRoster()
-  write('roster.json', { ...roster, stale: roster.stale || stale })
   let pages = 0
   const classIds: number[] = []
+  // Render per member, for the group photo on the front page.
+  const renders = new Map<string, string>()
   for (const m of data.members) {
     const c = await getCharacter(m.slug, { offline: true })
     if (!c.character) continue
     write(`character/${m.slug}.json`, failed.has(m.slug) ? { ...c, stale: true } : c)
     classIds.push(c.character.classId)
+    if (c.character.media.main) renders.set(m.slug, c.character.media.main)
     pages++
   }
+  write('roster.json', {
+    ...roster,
+    members: roster.members.map((m) => ({ ...m, render: renders.get(m.slug) ?? null })),
+    stale: roster.stale || stale,
+  })
 
   // Talent tree layouts, one file per class. Pages without one list the talents instead.
   const layouts = await resolveTalentLayouts(classIds)

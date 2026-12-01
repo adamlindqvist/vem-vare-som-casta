@@ -16,6 +16,8 @@ export type RosterMember = {
   raceId: number
   raceName: string
   rank: number
+  /** Full-body character render (transparent PNG); only set for members with saved character data. */
+  render?: string | null
 }
 
 export type GuildInfo = {

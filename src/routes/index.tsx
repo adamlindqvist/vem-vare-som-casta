@@ -1,5 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { DataNotices } from '../components/Notices'
+import { GroupPhoto } from '../components/GroupPhoto'
 import { UpdatedAt } from '../components/UpdatedAt'
 import { loadRoster } from '../lib/data'
 import { guildConfig } from '../guild.config'
@@ -79,6 +80,7 @@ function Home() {
     <main className="page">
       <DataNotices meta={data} />
       <Hero name={guild.name} faction={guild.faction ?? guildConfig.faction} ruleset={guild.ruleset ?? guildConfig.ruleset} />
+      <GroupPhoto members={members} />
       <div className="home-grid">
         <News />
         <section>
