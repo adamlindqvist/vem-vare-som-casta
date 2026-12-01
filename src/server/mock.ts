@@ -112,6 +112,7 @@ function demoItems(m: RosterMember): Item[] {
         itemLevel: ilvl,
         icon: `https://render.worldofwarcraft.com/eu/icons/56/${icon}.jpg`,
         binding: quality === 'COMMON' ? null : quality === 'EPIC' ? 'Binds when picked up' : 'Binds when equipped',
+        unique: null,
         inventoryType: isWeapon ? (slot === 'RANGED' ? 'Ranged' : 'One-Hand') : SLOT_NAMES[slot],
         subclass: isWeapon ? (slot === 'RANGED' ? 'Bow' : 'Sword') : armored ? armor : null,
         armor: armored ? `${Math.round(ilvl * (armor === 'Plate' ? 9 : armor === 'Mail' ? 6 : armor === 'Leather' ? 3.5 : 2))} Armor` : null,
@@ -125,6 +126,7 @@ function demoItems(m: RosterMember): Item[] {
         requiredLevel: quality === 'COMMON' ? null : `Requires Level ${Math.max(1, ilvl - 5)}`,
         durability: armored || isWeapon ? `Durability ${70 + (i % 4) * 10} / ${70 + (i % 4) * 10}` : null,
         description: slot === 'TABARD' ? 'Worn with pride on the battlefield.' : null,
+        startsQuest: null,
       }
     },
   )
@@ -198,7 +200,14 @@ export function demoCharacter(slug: string): Character | null {
         { name: 'Fifty honorable kills', completedAt: Date.now() - 9 * day },
       ],
     },
-    pvp: { honorableKills: 40 + (h % 900), rank: lvl >= 50 ? 'Stone Guard' : null },
+    pvp: {
+      honorableKills: 40 + (h % 900),
+      rank: lvl >= 50 ? 'Stone Guard' : null,
+      battlegrounds: [
+        { name: 'Warsong Gulch', played: 4 + (h % 20), won: 2 + (h % 11), lost: 2 + (h % 20) - (h % 11) },
+        { name: 'Arathi Basin', played: 3 + (h % 9), won: 1 + (h % 5), lost: 2 + (h % 9) - (h % 5) },
+      ],
+    },
     history,
   }
 }

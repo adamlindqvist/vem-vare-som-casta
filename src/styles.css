@@ -240,6 +240,10 @@ p { margin: 0; }
 .ach-list { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 0.5rem; max-width: 640px; }
 .ach-list li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0.8rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-s); }
 .big-numbers { display: flex; gap: 2.5rem; flex-wrap: wrap; }
+.bg-heading { margin: 2rem 0 0.75rem; }
+.bg-table { max-width: 640px; }
+.bg-table tfoot td { border-top: 1px solid var(--bronze); border-bottom: 0; font-weight: 700; }
+@media (max-width: 640px) { .bg-table th, .bg-table td { padding-left: 0.5rem; padding-right: 0.5rem; } .bg-table .num { width: auto; } }
 .big-number strong { display: block; font-family: var(--display); font-size: 2.2rem; color: var(--text); line-height: 1.1; }
 
 .chart { width: 100%; max-width: 760px; height: auto; }

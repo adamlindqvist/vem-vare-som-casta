@@ -40,6 +40,8 @@ export type Item = {
   itemLevel: number | null
   icon: string | null
   binding: string | null
+  /** "Unique-Equipped" or a limit category such as "Unique-Equipped: Arena Master (1)". */
+  unique: string | null
   inventoryType: string | null
   subclass: string | null
   armor: string | null
@@ -51,7 +53,11 @@ export type Item = {
   requiredLevel: string | null
   durability: string | null
   description: string | null
+  /** "This Item Begins a Quest" */
+  startsQuest: string | null
 }
+
+export type Battleground = { name: string; played: number; won: number; lost: number }
 
 export type StatGroup = { name: string; stats: { label: string; value: string }[] }
 
@@ -85,7 +91,7 @@ export type Character = {
   talents: TalentTree[] | null
   professions: Profession[] | null
   achievements: { total: number | null; points: number | null; recent: Achievement[] } | null
-  pvp: { honorableKills: number | null; rank: string | null } | null
+  pvp: { honorableKills: number | null; rank: string | null; battlegrounds: Battleground[] } | null
   history: LevelPoint[]
 }
 

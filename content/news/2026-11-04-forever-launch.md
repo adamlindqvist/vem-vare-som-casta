@@ -1,7 +1,7 @@
 ---
 title: We're live on Forever
 date: 2026-11-04
-author: Gunnel
+author: Börje Blyhagel
 ---
 
 The guild is founded on the PvP ruleset. Make your character, get to level 10 and log out once so you show up on this site's roster and armory.

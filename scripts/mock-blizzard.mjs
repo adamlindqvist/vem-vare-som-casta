@@ -50,7 +50,14 @@ const routes = {
   }),
   '/profile/wow/character/börje-blyhagel/professions': () => ({ primaries: [{ profession: { name: 'Skinning' }, skill_points: 190, max_skill_points: 225 }], secondaries: [] }),
   '/profile/wow/character/börje-blyhagel/achievements': () => ({ total_quantity: 4, total_points: 85, achievements: [{ achievement: { name: 'Level 30' }, completed_timestamp: Date.now() - day }] }),
-  '/profile/wow/character/börje-blyhagel/pvp-summary': () => ({ honorable_kills: 321 }),
+  '/profile/wow/character/börje-blyhagel/pvp-summary': () => ({
+    honorable_kills: 321,
+    pvp_rank: 0,
+    pvp_map_statistics: [
+      { world_map: { name: 'Warsong Gulch', id: 489 }, match_statistics: { played: 12, won: 7, lost: 5 } },
+      { world_map: { name: 'Arathi Basin', id: 529 }, match_statistics: { played: 3, won: 1, lost: 2 } },
+    ],
+  }),
 }
 
 createServer((req, res) => {

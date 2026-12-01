@@ -65,6 +65,8 @@ function ItemTooltip({ id, item }: { id: string; item: Item }) {
       </div>
       {item.itemLevel != null && <div className="tooltip__ilvl">Item Level {item.itemLevel}</div>}
       {item.binding && <div>{item.binding}</div>}
+      {item.unique && <div>{item.unique}</div>}
+      {item.startsQuest && <div>{item.startsQuest}</div>}
       {(item.inventoryType || item.subclass) && (
         <div className="tooltip__row">
           <span>{item.inventoryType}</span>

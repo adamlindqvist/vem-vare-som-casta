@@ -5,7 +5,7 @@ import { historyKey, recordLevel } from './history'
 import { demoCharacter } from './mock'
 import { SLOT_NAMES } from '../lib/wow'
 import type {
-  Achievement, Character, CharacterData, ColoredText, Item, Profession, RefreshResult, StatGroup, TalentTree,
+  Achievement, Battleground, Character, CharacterData, ColoredText, Item, Profession, RefreshResult, StatGroup, TalentTree,
 } from '../lib/types'
 
 const text = (v: any): string | null => (typeof v === 'string' ? v : typeof v?.name === 'string' ? v.name : null)
@@ -74,8 +74,10 @@ function normalizeEquipment(raw: any, icons: Map<number, string | null>): Item[]
         itemLevel: it.level?.value ?? null,
         icon: icons.get(id) ?? null,
         binding: text(it.binding),
+        unique: typeof it.limit_category === 'string' ? it.limit_category : typeof it.unique_equipped === 'string' ? it.unique_equipped : null,
         inventoryType: text(it.inventory_type),
-        subclass: text(it.item_subclass),
+        // Rings, necks, trinkets, cloaks etc. come back as "Miscellaneous"/"Cloth" with is_subclass_hidden; the game hides it.
+        subclass: it.is_subclass_hidden ? null : text(it.item_subclass),
         armor: display(it.armor),
         weapon: it.weapon
           ? { damage: display(it.weapon.damage), speed: display(it.weapon.attack_speed), dps: display(it.weapon.dps) }
@@ -98,6 +100,7 @@ function normalizeEquipment(raw: any, icons: Map<number, string | null>): Item[]
         requiredLevel: display(it.requirements?.level),
         durability: display(it.durability),
         description: typeof it.description === 'string' ? it.description : null,
+        startsQuest: display(it.item_starts_quest),
       }
   })
 }
@@ -204,8 +207,20 @@ function normalizeAchievements(raw: any) {
 function normalizePvp(raw: any) {
   if (!raw) return null
   const hk = raw.honorable_kills ?? raw.honorable_kills_count ?? null
-  const rank = text(raw.pvp_rank) ?? text(raw.honor_rank) ?? null
-  return hk == null && !rank ? null : { honorableKills: hk, rank }
+  // Forever returns pvp_rank as a number (0 = no rank). Rank names per number aren't confirmed yet, so show "Rank N".
+  const rankNum = typeof raw.pvp_rank === 'number' && raw.pvp_rank > 0 ? `Rank ${raw.pvp_rank}` : null
+  const rank = text(raw.pvp_rank) ?? text(raw.honor_rank) ?? rankNum
+  const count = (v: any) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
+  const battlegrounds: Battleground[] = (Array.isArray(raw.pvp_map_statistics) ? raw.pvp_map_statistics : [])
+    .map((m: any) => ({
+      name: text(m.world_map) ?? 'Battleground',
+      played: count(m.match_statistics?.played),
+      won: count(m.match_statistics?.won),
+      lost: count(m.match_statistics?.lost),
+    }))
+    .filter((b: Battleground) => b.played > 0)
+    .sort((a: Battleground, b: Battleground) => b.played - a.played || a.name.localeCompare(b.name))
+  return hk == null && !rank && !battlegrounds.length ? null : { honorableKills: hk, rank, battlegrounds }
 }
 
 function normalizeMedia(raw: any) {

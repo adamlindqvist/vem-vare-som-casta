@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { formatDate, formatNumber } from '../lib/format'
-import type { Character, LevelPoint } from '../lib/types'
+import type { Battleground, Character, LevelPoint } from '../lib/types'
 
 const TABS = ['Stats', 'Talents', 'Professions', 'Achievements', 'PvP', 'Level history'] as const
 type Tab = (typeof TABS)[number]
@@ -168,7 +168,10 @@ function Achievements({ c }: { c: Character }) {
 
 function Pvp({ c }: { c: Character }) {
   if (!c.pvp) return <Missing what="PvP stats" />
+  // Undefined on data saved before battlegrounds were parsed; hide the section until the next refresh.
+  const bgs = c.pvp.battlegrounds as Battleground[] | undefined
   return (
+    <>
     <div className="big-numbers">
       {c.pvp.honorableKills != null && (
         <div className="big-number">
@@ -182,6 +185,56 @@ function Pvp({ c }: { c: Character }) {
           <span className="muted">PvP rank</span>
         </div>
       )}
+    </div>
+    {bgs && (
+      <>
+        <h3 className="bg-heading">Battlegrounds</h3>
+        {bgs.length ? <BattlegroundTable rows={bgs} /> : <p className="muted">No battlegrounds played yet.</p>}
+      </>
+    )}
+    </>
+  )
+}
+
+const winRate = (b: Battleground) => (b.played ? `${Math.round((b.won / b.played) * 100)}%` : '–')
+
+function BattlegroundTable({ rows }: { rows: Battleground[] }) {
+  const total: Battleground = rows.reduce(
+    (t, b) => ({ name: 'Total', played: t.played + b.played, won: t.won + b.won, lost: t.lost + b.lost }),
+    { name: 'Total', played: 0, won: 0, lost: 0 },
+  )
+  const row = (b: Battleground) => (
+    <>
+      <td>{b.name}</td>
+      <td className="num">{formatNumber(b.played)}</td>
+      <td className="num">{formatNumber(b.won)}</td>
+      <td className="num">{formatNumber(b.lost)}</td>
+      <td className="num">{winRate(b)}</td>
+    </>
+  )
+  return (
+    <div className="table-wrap bg-table">
+      <table className="roster">
+        <thead>
+          <tr>
+            <th>Battleground</th>
+            <th className="num">Played</th>
+            <th className="num">Won</th>
+            <th className="num">Lost</th>
+            <th className="num">Win rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((b) => (
+            <tr key={b.name}>{row(b)}</tr>
+          ))}
+        </tbody>
+        {rows.length > 1 && (
+          <tfoot>
+            <tr>{row(total)}</tr>
+          </tfoot>
+        )}
+      </table>
     </div>
   )
 }

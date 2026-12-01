@@ -42,6 +42,11 @@ Guild settings
 
 src/guild.config.ts: name, tagline, rank names (API only gives numbers; unnamed ranks show as "Rank N"), Discord link.
 
-Not verified yet
+Verified against the real API (2026-12-01)
 
-The real Blizzard API has never been called from this code. It has only been tested against the mock. First thing to check with a real key: open /character/börje-blyhagel and compare fields against the raw responses.
+/character/börje-blyhagel was checked field by field against the raw responses: summary, equipment, media, statistics, specializations, professions, achievements and pvp-summary all parse correctly. Notes from the real data:
+- Equipment has no item level, so slots show the slot name instead.
+- Items flag is_subclass_hidden (rings, neck, trinkets, cloak, shirt); the tooltip hides the subclass then, like the game.
+- pvp_rank is a number (0 = none). Rank names per number are not confirmed, so it shows "Rank N".
+- pvp_map_statistics feeds the Battlegrounds table on the PvP tab (played, won, lost, win rate). Data saved before this was added has no battlegrounds field; the table hides until the next fetch.
+- Not used yet: the ammo slot, hunter pets, reputations.
