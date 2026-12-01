@@ -32,7 +32,7 @@ The site's fishing page shows the biggest fish this week and of all time, the wi
 
    `<client folder>` is the folder of the client you play WoW: Forever with, for example `_classic_era_`. The folder name must stay `casta-fishing`, matching the `.toc` file.
 3. Start the game. On the character screen, open **AddOns** and make sure **Casta Fishing** is ticked.
-4. If the addon is listed as *out of date*, tick **Load out of date AddOns**. Or put your client's version in the `## Interface:` line of `casta-fishing.toc`. To find the version, type this in game:
+4. If the addon is listed as *out of date*, tick **Load out of date AddOns**. The `.toc` lists 16001 (WoW: Forever) and 11507 (Classic Era); if the game has moved on, add your client's version to the `## Interface:` line of `casta-fishing.toc`. To find the version, type this in game:
 
    ```
    /dump (select(4, GetBuildInfo()))
