@@ -1,4 +1,4 @@
-## Interface: 11507
+## Interface: 16001, 11507
 ## Title: Casta Fishing
 ## Notes: Flashes a message on screen when you fish up an item that can be held in the off-hand (e.g. 15 Pound Mud Snapper).
 ## Author: Casta
