@@ -6,6 +6,8 @@ import { getCharacter } from './character'
 import { getRoster, loadRoster } from './guild'
 import { resolveTalentLayouts } from './talents'
 import { captureModels } from './modelviewer'
+import { achievementEvents, buildFeed, feedSince, levelEvents, rosterEvents } from './events'
+import type { Character } from '../lib/types'
 
 /**
  * Run by `npm run fetch-data` (scripts/fetch-data.mjs) before each build, hourly in the deploy workflow.
@@ -15,6 +17,7 @@ import { captureModels } from './modelviewer'
  * 3. Writes the JSON files the pages load: roster.json and character/<slug>.json for every member
  *    with saved data. Members not refreshed this run use their saved data (no API calls).
  * 4. Saves the 3D model viewer's files for characters whose look changed (src/server/modelviewer.ts).
+ * 5. Writes events.json, the front page's feed of level-ups, achievements, joins and leaves (src/server/events.ts).
  */
 const checkedKey = (slug: string) => `checked:${slug}`
 
@@ -27,7 +30,13 @@ export async function writeSnapshot(outDir: string) {
   if (serverConfig.demo) {
     const roster = await getRoster()
     write('roster.json', roster)
-    for (const m of roster.members) write(`character/${m.slug}.json`, await getCharacter(m.slug))
+    const chars: Character[] = []
+    for (const m of roster.members) {
+      const c = await getCharacter(m.slug)
+      write(`character/${m.slug}.json`, c)
+      if (c.character) chars.push(c.character)
+    }
+    writeFeed(write, chars, [], new Set(chars.map((c) => c.slug)))
     console.log(`[data] demo data for ${roster.members.length} members (demo mode: no Blizzard API key, or DEMO_MODE=true)`)
     return
   }
@@ -93,6 +102,13 @@ export async function writeSnapshot(outDir: string) {
     stale: roster.stale || stale,
   })
 
+  writeFeed(
+    write,
+    characters.map((c) => c.character),
+    await rosterEvents(data.members),
+    new Set(characters.map((c) => c.character.slug)),
+  )
+
   // Talent tree layouts, one file per class. Pages without one list the talents instead.
   const layouts = await resolveTalentLayouts(classIds)
   for (const [classId, layout] of layouts) write(`talents/${classId}.json`, layout)
@@ -100,4 +116,10 @@ export async function writeSnapshot(outDir: string) {
     `[data] refreshed ${due.length - failed.size} of ${data.members.length} members` +
       `${failed.size ? `, ${failed.size} failed` : ''}; ${pages} character pages; talent trees for ${layouts.size} classes`,
   )
+}
+
+function writeFeed(write: (path: string, data: unknown) => void, chars: Character[], fromRoster: Parameters<typeof buildFeed>[0], pages: Set<string>) {
+  const since = feedSince()
+  const events = [...fromRoster, ...chars.flatMap((c) => [...levelEvents(c, since), ...achievementEvents(c, since)])]
+  write('events.json', { events: buildFeed(events, pages) })
 }

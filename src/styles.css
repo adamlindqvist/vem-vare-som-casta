@@ -138,6 +138,20 @@ p { margin: 0; }
 .news-item time { color: var(--muted); font-size: 0.9rem; }
 .news-item p { margin-top: 0.35rem; max-width: 62ch; }
 
+.home-main { display: grid; gap: 2.5rem; align-content: start; }
+
+.feed { list-style: none; padding: 0; margin: 0 0 0.75rem; }
+.feed li {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+  padding: 0.5rem 0; border-bottom: 1px solid var(--line);
+}
+.feed li:first-child { border-top: 1px solid var(--line); }
+.feed__text { min-width: 0; overflow-wrap: anywhere; }
+.feed__who { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700; vertical-align: bottom; }
+.feed__who img { width: 18px; height: 18px; border-radius: 2px; border: 1px solid #000; }
+.feed__achievement { color: var(--text); }
+.feed time { flex: none; color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+
 .composition { display: flex; height: 14px; border-radius: 2px; overflow: hidden; border: 1px solid #000; margin-bottom: 1rem; }
 .composition span { display: block; height: 100%; }
 .composition-legend { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.4rem 1rem; }

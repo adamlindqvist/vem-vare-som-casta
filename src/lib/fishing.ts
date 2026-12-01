@@ -82,6 +82,18 @@ export function biggest(list: Catch[]): Catch | null {
   return weighed.length ? [...weighed].sort(byWeight)[0] : null
 }
 
+/** Catches that beat the all-time record when they were caught, oldest first. The first weighed catch counts. */
+export function recordCatches(list: Catch[]): Catch[] {
+  const out: Catch[] = []
+  for (const c of [...list].reverse()) {
+    if (c.weight != null && (!out.length || c.weight > out[out.length - 1].weight!)) out.push(c)
+  }
+  return out
+}
+
+/** When a catch happened as a timestamp; catches without a time count as noon. */
+export const catchTime = (c: Catch) => Date.parse(`${c.date}T${c.time ?? '12:00'}:00Z`)
+
 // ---------- Weeks (ISO: Monday to Sunday) ----------
 
 export type Week = { key: string; year: number; week: number; start: string; end: string }

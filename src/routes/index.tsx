@@ -2,14 +2,18 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { DataNotices } from '../components/Notices'
 import { GroupPhoto } from '../components/GroupPhoto'
 import { UpdatedAt } from '../components/UpdatedAt'
-import { loadRoster } from '../lib/data'
+import { GuildFeed } from '../components/GuildFeed'
+import { loadEvents, loadRoster } from '../lib/data'
 import { guildConfig } from '../guild.config'
 import { newsPosts } from '../lib/news'
 import { errorMessage, formatDate } from '../lib/format'
 import { CLASSES, classColor, classIcon } from '../lib/wow'
 
 export const Route = createFileRoute('/')({
-  loader: () => loadRoster(),
+  loader: async () => {
+    const [roster, feed] = await Promise.all([loadRoster(), loadEvents().catch(() => ({ events: [] }))])
+    return { ...roster, events: feed.events, builtAt: Date.now() }
+  },
   component: Home,
   errorComponent: HomeWithoutRoster,
 })
@@ -82,7 +86,10 @@ function Home() {
       <Hero name={guild.name} faction={guild.faction ?? guildConfig.faction} ruleset={guild.ruleset ?? guildConfig.ruleset} />
       <GroupPhoto members={members} />
       <div className="home-grid">
-        <News />
+        <div className="home-main">
+          <GuildFeed events={data.events} members={members} builtAt={data.builtAt} />
+          <News />
+        </div>
         <section>
           <div className="section-head">
             <h2>Våra klasser</h2>

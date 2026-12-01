@@ -134,3 +134,20 @@ export type Character = {
 
 export type CharacterData = Meta & { character: Character | null }
 
+
+/**
+ * One line in the front page's "Senaste i guilden" feed (public/data/events.json).
+ * `link` is false when the member has no character page (left the guild, or not fetched yet).
+ */
+export type GuildEvent = {
+  kind: 'level' | 'achievement' | 'joined' | 'left'
+  t: number
+  slug: string
+  name: string
+  surname: string | null
+  classId: number
+  link: boolean
+  level?: number
+  achievement?: string
+}
+export type EventsData = { events: GuildEvent[] }

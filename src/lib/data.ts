@@ -1,5 +1,5 @@
 import { createIsomorphicFn } from '@tanstack/react-start'
-import type { CharacterData, ClassTalents, RosterData } from './types'
+import type { CharacterData, ClassTalents, EventsData, RosterData } from './types'
 
 /**
  * The pages read the JSON files that `npm run fetch-data` writes to public/data/.
@@ -40,4 +40,9 @@ export async function loadCharacter(slug: string): Promise<CharacterData | null>
 export async function loadTalents(classId: number): Promise<ClassTalents | null> {
   if (!Number.isInteger(classId) || classId <= 0) return null
   return loadJson(`talents/${classId}.json`)
+}
+
+/** The front page's feed; empty when the data run hasn't written it yet. */
+export async function loadEvents(): Promise<EventsData> {
+  return (await loadJson('events.json')) ?? { events: [] }
 }

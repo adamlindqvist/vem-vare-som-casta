@@ -1,0 +1,71 @@
+import { Writes, getMany } from './db'
+import type { Character, GuildEvent, RosterMember } from '../lib/types'
+
+/**
+ * The front page's feed. Level-ups and achievements are read from the character data on every run,
+ * so they need no storage of their own. Joins and leaves are found by comparing the roster with the
+ * one seen last run (`members:seen`); those events are kept under `events:roster`.
+ */
+const SEEN_KEY = 'members:seen'
+const ROSTER_EVENTS_KEY = 'events:roster'
+const DAY = 24 * 3600_000
+/** How far back the feed goes, and how many events it keeps. */
+const WINDOW = 30 * DAY
+const MAX_EVENTS = 60
+
+type Seen = Record<string, { name: string; surname: string | null; classId: number }>
+type Who = Pick<GuildEvent, 'slug' | 'name' | 'surname' | 'classId'>
+
+const who = (m: Who): Who => ({ slug: m.slug, name: m.name, surname: m.surname, classId: m.classId })
+const stockholmDay = (t: number) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' })
+
+/** Level-ups from the recorded history, one per character and day (the highest level that day). */
+export function levelEvents(c: Character, since: number): Omit<GuildEvent, 'link'>[] {
+  const byDay = new Map<string, Omit<GuildEvent, 'link'>>()
+  const h = c.history ?? []
+  // The first point is when the site first saw the character, not a level-up.
+  for (let i = 1; i < h.length; i++) {
+    const p = h[i]
+    if (p.t < since || p.level <= h[i - 1].level) continue
+    byDay.set(stockholmDay(p.t), { kind: 'level', t: p.t, ...who(c), level: p.level })
+  }
+  return [...byDay.values()]
+}
+
+export function achievementEvents(c: Character, since: number): Omit<GuildEvent, 'link'>[] {
+  return (c.achievements?.recent ?? [])
+    // "Level 40" achievements repeat the level-up line.
+    .filter((a) => a.completedAt >= since && !/^level \d+$/i.test(a.name.trim()))
+    .map((a) => ({ kind: 'achievement', t: a.completedAt, ...who(c), achievement: a.name }))
+}
+
+/** Compares the roster with last run's and stores joins and leaves. The first run only records the roster. */
+export async function rosterEvents(members: RosterMember[], now = Date.now()): Promise<Omit<GuildEvent, 'link'>[]> {
+  const saved = await getMany([SEEN_KEY, ROSTER_EVENTS_KEY])
+  const seen = saved.get(SEEN_KEY)?.data as Seen | undefined
+  const kept = ((saved.get(ROSTER_EVENTS_KEY)?.data ?? []) as Omit<GuildEvent, 'link'>[]).filter((e) => e.t >= now - WINDOW)
+
+  const current: Seen = Object.fromEntries(members.map((m) => [m.slug, { name: m.name, surname: m.surname, classId: m.classId }]))
+  const fresh: Omit<GuildEvent, 'link'>[] = []
+  if (seen) {
+    for (const m of members) if (!seen[m.slug]) fresh.push({ kind: 'joined', t: now, ...who(m) })
+    for (const [slug, m] of Object.entries(seen)) if (!current[slug]) fresh.push({ kind: 'left', t: now, slug, ...m })
+  }
+  const all = [...kept, ...fresh]
+  const writes = new Writes()
+  writes.set(SEEN_KEY, current)
+  writes.set(ROSTER_EVENTS_KEY, all)
+  await writes.flush()
+  return all
+}
+
+/** Newest first, within the window, with `link` set for members that have a character page. */
+export function buildFeed(events: Omit<GuildEvent, 'link'>[], pages: Set<string>, now = Date.now()): GuildEvent[] {
+  return events
+    .filter((e) => e.t >= now - WINDOW && e.t <= now + DAY)
+    .map((e) => ({ ...e, link: e.kind !== 'left' && pages.has(e.slug) }))
+    .sort((a, b) => b.t - a.t)
+    .slice(0, MAX_EVENTS)
+}
+
+export const feedSince = (now = Date.now()) => now - WINDOW
