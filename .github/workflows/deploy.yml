@@ -17,21 +17,21 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # push store.json to the data branch
-  pages: write
-  id-token: write
+  contents: read
 
 # One run at a time, so two runs never write the saved data at once. A waiting run isn't cancelled.
 concurrency:
   group: deploy
   cancel-in-progress: false
 
+# Two jobs, like GitHub's Pages template: deploying in the same job as the upload sometimes failed with
+# "No artifacts named github-pages were found", because the artifact wasn't registered yet.
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: write # push store.json to the data branch
+      pages: read # configure-pages reads the site's base path
     env:
       BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
       BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
@@ -115,5 +115,15 @@ jobs:
         with:
           path: dist/client
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5.0.1
