@@ -33,7 +33,7 @@ async function getToken(forceNew = false) {
   return tokenPromise
 }
 
-// Cloudflare allows 6 simultaneous outgoing connections per request; Blizzard allows 100 requests/second.
+// Blizzard allows 100 requests a second per client; 6 at a time stays far below that.
 const MAX_CONCURRENT = 6
 let active = 0
 const queue: (() => void)[] = []
@@ -69,7 +69,7 @@ export async function bnet<T = any>(path: string, kind: NamespaceKind, namespace
       if (res.status === 404 || res.status === 403) return null
       if (res.status === 401 && attempt === 0) continue
       if ((res.status === 429 || res.status >= 500) && attempt === 0) {
-        // One quick retry only: every attempt counts towards Cloudflare's subrequest limit.
+        // One quick retry only: every attempt counts towards the API quota.
         await new Promise((r) => setTimeout(r, 400))
         continue
       }

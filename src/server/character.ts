@@ -21,12 +21,12 @@ const charPath = (slug: string, sub = '') => `/profile/wow/character/${encodeURI
 // ---------- Item icons ----------
 
 const ICON_TTL = 30 * 24 * 3600_000
-/** Caps Blizzard calls per page view; icons left over are fetched on the next visit. */
+/** Caps Blizzard calls per character per data run; icons left over are fetched next run. */
 const SUBREQUEST_BUDGET = 44
 
 /**
  * Item media isn't always in the Forever namespace yet, so fall back to Classic Era, then retail.
- * Icons are saved for 30 days. On a cold cache, icons beyond the request budget are fetched on the next visit.
+ * Icons are saved for 30 days. On a cold cache, icons beyond the request budget are fetched next run.
  */
 async function resolveIcons(ids: number[], budget: { left: number }, writes: Writes) {
   const keys = ids.map((id) => `icon:${id}`)
