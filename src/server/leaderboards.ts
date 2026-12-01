@@ -10,12 +10,13 @@ import type { Character, Leaderboard, LeaderRow, LeaderboardsData } from '../lib
  */
 export const BOARDS: { id: number; label: string; group: string }[] = [
   { id: 588, label: 'Honorable kills', group: 'PvP' },
-  { id: 1487, label: 'Killing blows', group: 'PvP' },
+  // Not 1487 (Total Killing Blows): on Forever it counts creatures too.
+  { id: 1491, label: 'Killing blows i battlegrounds', group: 'PvP' },
   { id: 840, label: 'Vunna battlegrounds', group: 'PvP' },
   { id: 1501, label: 'Dödad av andra spelare', group: 'PvP' },
   { id: 107, label: 'Dödade monster', group: 'Äventyr' },
   { id: 98, label: 'Avklarade quests', group: 'Äventyr' },
-  { id: 932, label: 'Besökta dungeons', group: 'Äventyr' },
+  { id: 932, label: 'Dungeon-besök', group: 'Äventyr' },
   { id: 349, label: 'Flygturer', group: 'Äventyr' },
   { id: 1518, label: 'Fångade fiskar', group: 'Fritid' },
   { id: 64222, label: 'Gånger campat', group: 'Fritid' },
