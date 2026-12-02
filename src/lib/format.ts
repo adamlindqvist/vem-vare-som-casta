@@ -10,6 +10,17 @@ export function timeAgo(ts: number, now = Date.now()) {
   return formatDate(ts)
 }
 
+const stockholmDay = (ts: number) => new Date(ts).toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' })
+
+/** Like timeAgo, but to the day only, for times that are known to the day and not the hour. */
+export function dayAgo(ts: number, now = Date.now()) {
+  const d = Math.round((Date.parse(stockholmDay(now)) - Date.parse(stockholmDay(ts))) / 86_400_000)
+  if (d <= 0) return 'i dag'
+  if (d === 1) return 'i går'
+  if (d < 30) return `för ${d} dagar sedan`
+  return formatDate(ts)
+}
+
 export function formatDate(ts: number) {
   return new Date(ts).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' })
 }

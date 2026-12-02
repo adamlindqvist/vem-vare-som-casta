@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { catchTime, catches, findMember, recordCatches } from '../lib/fishing'
-import { timeAgo } from '../lib/format'
+import { dayAgo, formatDate, timeAgo } from '../lib/format'
 import { classColor, classIcon } from '../lib/wow'
 import type { GuildEvent, RosterMember } from '../lib/types'
 
@@ -9,7 +9,8 @@ import type { GuildEvent, RosterMember } from '../lib/types'
  * "Senaste i guilden": level-ups, achievements, joins and leaves from public/data/events.json
  * (src/server/events.ts), plus new all-time fishing records from content/catches.
  */
-type Line = { key: string; t: number; who: React.ReactNode; text: React.ReactNode }
+/** `dayOnly`: the time is known to the day, not the hour (level-ups). */
+type Line = { key: string; t: number; dayOnly?: boolean; who: React.ReactNode; text: React.ReactNode }
 
 const SHOWN = 8
 const WINDOW = 30 * 24 * 3600_000
@@ -84,7 +85,7 @@ export function GuildFeed({ events, members, builtAt }: { events: GuildEvent[]; 
     ]
   })
   const lines = [
-    ...events.map((e) => ({ key: `${e.kind}-${e.slug}-${e.t}-${e.achievement ?? ''}`, t: e.t, who: <Who e={e} />, text: eventText(e) })),
+    ...events.map((e) => ({ key: `${e.kind}-${e.slug}-${e.t}-${e.achievement ?? ''}`, t: e.t, dayOnly: e.kind === 'level', who: <Who e={e} />, text: eventText(e) })),
     ...fish,
   ].sort((a, b) => b.t - a.t)
 
@@ -103,8 +104,8 @@ export function GuildFeed({ events, members, builtAt }: { events: GuildEvent[]; 
                 <span className="feed__text">
                   {l.who} {l.text}
                 </span>
-                <time dateTime={new Date(l.t).toISOString()} title={new Date(l.t).toLocaleString('sv-SE', { dateStyle: 'medium', timeStyle: 'short' })} suppressHydrationWarning>
-                  {timeAgo(l.t, now)}
+                <time dateTime={new Date(l.t).toISOString()} title={l.dayOnly ? formatDate(l.t) : new Date(l.t).toLocaleString('sv-SE', { dateStyle: 'medium', timeStyle: 'short' })} suppressHydrationWarning>
+                  {l.dayOnly ? dayAgo(l.t, now) : timeAgo(l.t, now)}
                 </time>
               </li>
             ))}

@@ -1,4 +1,5 @@
 import { Writes, getMany } from './db'
+import { levelUpTime } from './history'
 import type { Character, GuildEvent, RosterMember } from '../lib/types'
 
 /**
@@ -19,15 +20,20 @@ type Who = Pick<GuildEvent, 'slug' | 'name' | 'surname' | 'classId'>
 const who = (m: Who): Who => ({ slug: m.slug, name: m.name, surname: m.surname, classId: m.classId })
 const stockholmDay = (t: number) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' })
 
-/** Level-ups from the recorded history, one per character and day (the highest level that day). */
+/**
+ * Level-ups from the recorded history, one per character and day (the highest level that day).
+ * The times are approximate (see levelUpTime), so the feed shows only the day for them.
+ */
 export function levelEvents(c: Character, since: number): Omit<GuildEvent, 'link'>[] {
   const byDay = new Map<string, Omit<GuildEvent, 'link'>>()
   const h = c.history ?? []
   // The first point is when the site first saw the character, not a level-up.
   for (let i = 1; i < h.length; i++) {
     const p = h[i]
-    if (p.t < since || p.level <= h[i - 1].level) continue
-    byDay.set(stockholmDay(p.t), { kind: 'level', t: p.t, ...who(c), level: p.level })
+    // Points saved before the last login was used: the latest one can still be moved back to it.
+    const t = i === h.length - 1 ? levelUpTime(h[i - 1], p.t, c.lastLogin) : p.t
+    if (t < since || p.level <= h[i - 1].level) continue
+    byDay.set(stockholmDay(t), { kind: 'level', t, ...who(c), level: p.level })
   }
   return [...byDay.values()]
 }

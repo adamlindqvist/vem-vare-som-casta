@@ -335,7 +335,7 @@ export async function getCharacter(slugInput: string, opts: { force?: boolean; o
   const icons = await resolveIcons(itemIds, budget, writes)
   // Saved before /appearance was fetched: no model until the next refresh.
   const model = await resolveModel(d.appearance, writes, opts.offline)
-  const history = s.level ? recordLevel(slug, s.level, saved.get(keys.history), writes) : (saved.get(keys.history)?.data ?? [])
+  const history = s.level ? recordLevel(slug, s.level, saved.get(keys.history), writes, s.last_login_timestamp) : (saved.get(keys.history)?.data ?? [])
   await writes.flush().catch((e) => console.error('[character] saving to the database failed', e))
 
   const character: Character = {
