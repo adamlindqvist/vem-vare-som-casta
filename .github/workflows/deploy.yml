@@ -4,6 +4,13 @@
 # Setup (once):
 #   - Settings → Secrets and variables → Actions: add BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET.
 #   - Settings → Pages → Source: GitHub Actions.
+#   - An external cron job starts the hourly run, because GitHub never fired this repo's schedule
+#     (checked 2026-12-02). It sends, every hour at :17:
+#       POST https://api.github.com/repos/adamlindqvist/vem-vare-som-casta/actions/workflows/deploy.yml/dispatches
+#       Authorization: Bearer <fine-grained token: this repo only, Actions read and write>
+#       Accept: application/vnd.github+json
+#       Body: {"ref":"main"}
+#     The schedule below stays as a backup in case GitHub starts firing it.
 #
 # Saved data (cache + level history) lives in store.json on the `data` branch, replaced by a
 # single commit each run so its history doesn't grow.
@@ -11,9 +18,7 @@ name: Deploy
 
 on:
   schedule:
-    # TEMPORARY: every 5 minutes to check that scheduled runs fire. Go back to hourly afterwards:
-    # - cron: '17 * * * *' # hourly; an odd minute avoids GitHub's busiest slot at the top of the hour
-    - cron: '*/5 * * * *'
+    - cron: '17 * * * *' # hourly; an odd minute avoids GitHub's busiest slot at the top of the hour
   push:
     branches: [main]
   workflow_dispatch:
