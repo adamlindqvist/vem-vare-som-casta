@@ -18,7 +18,11 @@ const loadJson = createIsomorphicFn()
     }
   })
   .client(async (path: string) => {
-    const res = await fetch(`${import.meta.env.BASE_URL}data/${path.split('/').map(encodeURIComponent).join('/')}`)
+    // Pages serves JSON with max-age=600, so without no-cache the browser could reuse a copy older than
+    // the page you just loaded. no-cache asks the server every time (a 304 when nothing has changed).
+    const res = await fetch(`${import.meta.env.BASE_URL}data/${path.split('/').map(encodeURIComponent).join('/')}`, {
+      cache: 'no-cache',
+    })
     if (res.status === 404 || !res.headers.get('content-type')?.includes('json')) return null
     if (!res.ok) throw new Error(`Servern svarade ${res.status}. Försök ladda om sidan.`)
     return res.json()
