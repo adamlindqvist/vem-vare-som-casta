@@ -6,7 +6,7 @@ import { demoCharacter } from './mock'
 import { normalizeAppearance, resolveModel } from './appearance'
 import { SLOT_NAMES } from '../lib/wow'
 import type {
-  Achievement, Battleground, Character, CharacterData, ColoredText, Item, Profession, StatGroup, TalentTree,
+  Achievement, Battleground, Character, CharacterData, ColoredText, HunterPet, Item, Profession, StatGroup, TalentTree,
 } from '../lib/types'
 
 const text = (v: any): string | null => (typeof v === 'string' ? v : typeof v?.name === 'string' ? v.name : null)
@@ -56,6 +56,63 @@ async function resolveIcons(ids: number[], budget: { left: number }, writes: Wri
     )
   }
   return icons
+}
+
+// ---------- Hunter pets ----------
+
+const HUNTER = 3
+type RawPet = { name: string; level: number | null; creatureId: number | null; creature: string | null; displayId: number | null; active: boolean; slot: number }
+type PetCreature = { family: string | null; image: string | null }
+
+function normalizePets(raw: any): RawPet[] | null {
+  if (!raw || !Array.isArray(raw.hunter_pets)) return raw && typeof raw === 'object' ? [] : null
+  return raw.hunter_pets
+    .map((p: any): RawPet => ({
+      name: text(p) ?? text(p.creature) ?? 'Pet',
+      level: typeof p.level === 'number' ? p.level : null,
+      creatureId: typeof p.creature?.id === 'number' ? p.creature.id : null,
+      creature: text(p.creature),
+      displayId: typeof p.creature_display?.id === 'number' ? p.creature_display.id : null,
+      active: p.is_active === true || p.is_summoned === true,
+      slot: typeof p.slot === 'number' ? p.slot : 99,
+    }))
+    .sort((a: RawPet, b: RawPet) => Number(b.active) - Number(a.active) || a.slot - b.slot)
+}
+
+/**
+ * Adds each pet's family (Bear, Raptor) from /data/wow/creature and its render from the creature display's media.
+ * Saved 30 days per creature and display; what the budget doesn't cover this run is fetched next run.
+ */
+async function resolvePets(pets: RawPet[], budget: { left: number }, writes: Writes): Promise<HunterPet[]> {
+  const key = (p: RawPet) => `petcreature:${p.creatureId}:${p.displayId}`
+  const saved = await getMany(pets.map(key))
+  budget.left--
+  const found = new Map<string, PetCreature>()
+  for (const p of pets) {
+    const e = saved.get(key(p))
+    if (isFresh(e, ICON_TTL)) found.set(key(p), e!.data)
+  }
+  const missing = [...new Map(pets.filter((p) => p.creatureId != null && !found.has(key(p))).map((p) => [key(p), p])).values()]
+  await Promise.all(
+    missing.slice(0, Math.max(0, Math.floor(budget.left / 2))).map(async (p) => {
+      budget.left -= p.displayId != null ? 2 : 1
+      const [creature, media] = await Promise.all([
+        bnet(`/data/wow/creature/${p.creatureId}`, 'static').catch(() => null),
+        p.displayId != null ? bnet(`/data/wow/media/creature-display/${p.displayId}`, 'static').catch(() => null) : null,
+      ])
+      if (!creature && !media) return
+      const data: PetCreature = {
+        family: text(creature?.family),
+        image: media?.assets?.find((a: any) => a.key === 'zoom')?.value ?? null,
+      }
+      found.set(key(p), data)
+      writes.set(key(p), data)
+    }),
+  )
+  return pets.map((p) => {
+    const c = found.get(key(p))
+    return { name: p.name, level: p.level, creature: p.creature, family: c?.family ?? null, image: c?.image ?? null, active: p.active }
+  })
 }
 
 // ---------- Normalizers (defensive: the Forever API is undocumented and may change) ----------
@@ -256,18 +313,25 @@ function normalizeMedia(raw: any) {
 
 // ---------- Public API ----------
 
-type Details = Omit<ReturnType<typeof normalizeDetails>, 'equipment'> & { equipmentRaw: any; counters?: Record<string, number> | null }
+type Details = Omit<ReturnType<typeof normalizeDetails>, 'equipment'> & {
+  equipmentRaw: any
+  counters?: Record<string, number> | null
+  /** Hunters only; missing on data saved before pets were fetched. */
+  pets?: RawPet[] | null
+}
 
 const SUBPATHS = ['/equipment', '/character-media', '/statistics', '/specializations', '/professions', '/achievements', '/pvp-summary', '/appearance', '/achievements/statistics']
 
-async function fetchDetails(slug: string) {
-  const [equipment, media, statistics, specializations, professions, achievements, pvp, appearance, counters] = await Promise.all(
-    SUBPATHS.map((sub) => bnet(charPath(slug, sub), 'profile').catch(() => null)),
+async function fetchDetails(slug: string, hunter: boolean) {
+  const paths = hunter ? [...SUBPATHS, '/hunter-pets'] : SUBPATHS
+  const [equipment, media, statistics, specializations, professions, achievements, pvp, appearance, counters, pets] = await Promise.all(
+    paths.map((sub) => bnet(charPath(slug, sub), 'profile').catch(() => null)),
   )
   return {
     equipmentRaw: equipment,
     ...normalizeDetails(media, statistics, specializations, professions, achievements, pvp, appearance),
     counters: normalizeCounters(counters),
+    ...(hunter && { pets: normalizePets(pets) }),
   }
 }
 
@@ -319,8 +383,9 @@ export async function getCharacter(slugInput: string, opts: { force?: boolean; o
 
   if (!opts.offline && (opts.force || !isFresh(details, serverConfig.characterTtl))) {
     try {
-      budget.left -= SUBPATHS.length
-      const fresh = await fetchDetails(slug)
+      const hunter = summary?.data?.character_class?.id === HUNTER
+      budget.left -= SUBPATHS.length + (hunter ? 1 : 0)
+      const fresh = await fetchDetails(slug, hunter)
       details = { data: fresh, fetchedAt: Date.now() }
       writes.set(keys.details, fresh)
     } catch (err) {
@@ -335,6 +400,7 @@ export async function getCharacter(slugInput: string, opts: { force?: boolean; o
   const icons = await resolveIcons(itemIds, budget, writes)
   // Saved before /appearance was fetched: no model until the next refresh.
   const model = await resolveModel(d.appearance, writes, opts.offline)
+  const pets = d.pets ? await resolvePets(d.pets, budget, writes) : d.pets
   const history = s.level ? recordLevel(slug, s.level, saved.get(keys.history), writes, s.last_login_timestamp) : (saved.get(keys.history)?.data ?? [])
   await writes.flush().catch((e) => console.error('[character] saving to the database failed', e))
 
@@ -361,6 +427,7 @@ export async function getCharacter(slugInput: string, opts: { force?: boolean; o
     professions: d.professions,
     achievements: d.achievements,
     pvp: d.pvp,
+    ...(s.character_class?.id === HUNTER && d.pets !== undefined && { pets }),
     history,
     model,
     // Saved before statistics were fetched: none until the next refresh.

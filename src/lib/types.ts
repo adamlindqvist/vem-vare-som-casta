@@ -94,6 +94,16 @@ export type Achievement = { name: string; completedAt: number }
 
 export type LevelPoint = { t: number; level: number }
 
+/** A hunter's tamed pet (/hunter-pets). `family` and `image` come from the creature and its render, saved 30 days. */
+export type HunterPet = {
+  name: string
+  level: number | null
+  creature: string | null
+  family: string | null
+  image: string | null
+  active: boolean
+}
+
 /**
  * What Wowhead's 3D model viewer needs to draw a character. `modelId` is the race/gender model
  * (ChrModelId), `items` are [inventory type, display id] pairs, as the viewer takes them.
@@ -128,6 +138,8 @@ export type Character = {
   achievements: { total: number | null; points: number | null; recent: Achievement[] } | null
   pvp: { honorableKills: number | null; rank: string | null; battlegrounds: Battleground[] } | null
   history: LevelPoint[]
+  /** Hunters only. Undefined for other classes and on data saved before pets were fetched; null when Blizzard returned nothing. */
+  pets?: HunterPet[] | null
   /** Set only when the viewer's files have been saved to public/modelviewer (src/server/modelviewer.ts). */
   model?: CharacterModel | null
   /** The game's statistics by id (/achievements/statistics), e.g. "588" = Total Honorable Kills. Missing on data saved before they were fetched. */

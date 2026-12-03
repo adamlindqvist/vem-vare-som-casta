@@ -208,6 +208,12 @@ export function demoCharacter(slug: string): Character | null {
         { name: 'Arathi Basin', played: 3 + (h % 9), won: 1 + (h % 5), lost: 2 + (h % 9) - (h % 5) },
       ],
     },
+    ...(m.classId === 3 && {
+      pets: [
+        { name: 'Raptor', level: lvl, creature: 'Highland Fleshstalker', family: 'Raptor', image: null, active: true },
+        { name: 'Björn', level: Math.max(10, lvl - 8), creature: 'Gray Bear', family: 'Bear', image: null, active: false },
+      ],
+    }),
     history,
     counters: {
       588: 40 + (h % 900), 1491: h % 60, 840: h % 14, 1501: h % 60,

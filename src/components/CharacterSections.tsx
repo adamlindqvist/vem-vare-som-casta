@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { formatDate, formatNumber } from '../lib/format'
-import type { Battleground, Character, ClassTalents, LevelPoint } from '../lib/types'
+import type { Battleground, Character, ClassTalents, HunterPet, LevelPoint } from '../lib/types'
 import { PaperDoll } from './PaperDoll'
 import { TalentTrees } from './TalentTrees'
 
@@ -25,6 +25,12 @@ export function CharacterSections({ character: c, talentLayout }: { character: C
         <Section title="Talents" sub={split?.join(' / ')}>
           <Talents c={c} layout={talentLayout} />
         </Section>
+        {/* Hunters only; hidden on data saved before pets were fetched, until the next fetch. */}
+        {c.pets !== undefined && (
+          <Section title="Pets">
+            <Pets c={c} />
+          </Section>
+        )}
         <Section title="Professions">
           <Professions c={c} />
         </Section>
@@ -105,6 +111,33 @@ function Talents({ c, layout }: { c: Character; layout: ClassTalents | null }) {
         </div>
       ))}
     </div>
+  )
+}
+
+function Pets({ c }: { c: Character }) {
+  if (!c.pets) return <Missing what="pets" />
+  if (c.pets.length === 0) return <p className="muted">{c.name} har inte tämjt något pet än.</p>
+  return (
+    <ul className="pets">
+      {c.pets.map((p, i) => (
+        <PetCard key={i} pet={p} />
+      ))}
+    </ul>
+  )
+}
+
+function PetCard({ pet: p }: { pet: HunterPet }) {
+  const kind = [p.level != null && `Level ${p.level}`, p.family].filter(Boolean).join(' ')
+  return (
+    <li className={`pet${p.active ? ' pet--active' : ''}`}>
+      <div className="pet__render">{p.image && <img src={p.image} alt="" loading="lazy" />}</div>
+      <div className="pet__text">
+        <h3 className="pet__name">{p.name}</h3>
+        {kind && <div>{kind}</div>}
+        {p.creature && p.creature !== p.name && <div className="muted">{p.creature}</div>}
+        {p.active ? <span className="badge pet__badge">Aktiv</span> : <span className="muted pet__stable">I stallet</span>}
+      </div>
+    </li>
   )
 }
 
