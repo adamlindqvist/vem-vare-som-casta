@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { catchTime, catches, findMember, recordCatches } from '../lib/fishing'
-import { dayAgo, formatDate, timeAgo } from '../lib/format'
+import { dayAgo, formatDate } from '../lib/format'
 import { classColor, classIcon } from '../lib/wow'
 import type { GuildEvent, RosterMember } from '../lib/types'
 
@@ -52,7 +52,10 @@ function eventText(e: GuildEvent) {
   }
 }
 
-/** Fixed at build time; the browser updates the relative times after loading. */
+/**
+ * Fixed at build time; the browser updates the relative times after loading. Every row shows calendar days
+ * ("i dag", "i går"), so rows with an exact time don't read differently from level-ups; the exact time is in the tooltip.
+ */
 function useNow(builtAt: number) {
   const [now, setNow] = useState(builtAt)
   useEffect(() => {
@@ -105,7 +108,7 @@ export function GuildFeed({ events, members, builtAt }: { events: GuildEvent[]; 
                   {l.who} {l.text}
                 </span>
                 <time dateTime={new Date(l.t).toISOString()} title={l.dayOnly ? formatDate(l.t) : new Date(l.t).toLocaleString('sv-SE', { dateStyle: 'medium', timeStyle: 'short' })} suppressHydrationWarning>
-                  {l.dayOnly ? dayAgo(l.t, now) : timeAgo(l.t, now)}
+                  {dayAgo(l.t, now)}
                 </time>
               </li>
             ))}
