@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { catchTime, catches, findMember, recordCatches } from '../lib/fishing'
-import { dayAgo, formatDate } from '../lib/format'
+import { dayAgo, formatDate, formatDateTime } from '../lib/format'
 import { classColor, classIcon } from '../lib/wow'
 import type { GuildEvent, RosterMember } from '../lib/types'
 
@@ -107,7 +107,7 @@ export function GuildFeed({ events, members, builtAt }: { events: GuildEvent[]; 
                 <span className="feed__text">
                   {l.who} {l.text}
                 </span>
-                <time dateTime={new Date(l.t).toISOString()} title={l.dayOnly ? formatDate(l.t) : new Date(l.t).toLocaleString('sv-SE', { dateStyle: 'medium', timeStyle: 'short' })} suppressHydrationWarning>
+                <time dateTime={new Date(l.t).toISOString()} title={l.dayOnly ? formatDate(l.t) : formatDateTime(l.t)} suppressHydrationWarning>
                   {dayAgo(l.t, now)}
                 </time>
               </li>

@@ -10,7 +10,21 @@ export function timeAgo(ts: number, now = Date.now()) {
   return formatDate(ts)
 }
 
-const stockholmDay = (ts: number) => new Date(ts).toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' })
+/**
+ * Every date and time on the site is shown in Swedish time, the guild's time zone. The pages are built on a
+ * server in UTC and the browser doesn't redo attributes such as `title`, so the zone must be fixed, not local.
+ */
+export const TIME_ZONE = 'Europe/Stockholm'
+
+const stockholmDay = (ts: number) => new Date(ts).toLocaleDateString('sv-SE', { timeZone: TIME_ZONE })
+
+/** A wall-clock date and time in Swedish time ("2026-12-01", "21:14") as a timestamp. */
+export function stockholmTime(date: string, time: string) {
+  const asUtc = Date.parse(`${date}T${time}:00Z`)
+  const offset = (t: number) => Date.parse(new Date(t).toLocaleString('sv-SE', { timeZone: TIME_ZONE }).replace(' ', 'T') + 'Z') - t
+  const guess = asUtc - offset(asUtc)
+  return asUtc - offset(guess)
+}
 
 /** Like timeAgo, but to the day only, for times that are known to the day and not the hour. */
 export function dayAgo(ts: number, now = Date.now()) {
@@ -22,7 +36,11 @@ export function dayAgo(ts: number, now = Date.now()) {
 }
 
 export function formatDate(ts: number) {
-  return new Date(ts).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' })
+  return new Date(ts).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: TIME_ZONE })
+}
+
+export function formatDateTime(ts: number) {
+  return new Date(ts).toLocaleString('sv-SE', { dateStyle: 'medium', timeStyle: 'short', timeZone: TIME_ZONE })
 }
 
 export function formatNumber(n: number) {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { timeAgo } from '../lib/format'
+import { formatDateTime, timeAgo } from '../lib/format'
 
 /**
  * "Uppdaterad för 23 min sedan · uppdateras varje timme". The pages are built ahead of time, so the text is
@@ -14,7 +14,7 @@ export function UpdatedAt({ fetchedAt }: { fetchedAt: number }) {
     return () => clearInterval(id)
   }, [])
 
-  const exact = new Date(fetchedAt).toLocaleString('sv-SE', { dateStyle: 'medium', timeStyle: 'short' })
+  const exact = formatDateTime(fetchedAt)
   return (
     <p className="updated">
       Uppdaterad{' '}

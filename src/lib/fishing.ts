@@ -1,4 +1,5 @@
 import { guildConfig } from '../guild.config'
+import { stockholmTime } from './format'
 import type { RosterMember } from './types'
 import { today, weekOf, type Week } from './week'
 
@@ -94,8 +95,11 @@ export function recordCatches(list: Catch[]): Catch[] {
   return out
 }
 
-/** When a catch happened as a timestamp; catches without a time count as noon. */
-export const catchTime = (c: Catch) => Date.parse(`${c.date}T${c.time ?? '12:00'}:00Z`)
+/**
+ * When a catch happened as a timestamp. The addon writes the player's clock, which is Swedish time;
+ * catches without a time count as noon.
+ */
+export const catchTime = (c: Catch) => stockholmTime(c.date, c.time ?? '12:00')
 
 // ---------- Weeks (ISO: Monday to Sunday) ----------
 
