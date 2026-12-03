@@ -16,6 +16,12 @@ import {
 } from '../lib/fishing'
 import { classColor, classIcon } from '../lib/wow'
 import type { RosterMember } from '../lib/types'
+import { guildConfig } from '../guild.config'
+
+/** The addon's folder on GitHub; its README has the install steps. */
+const addonUrl = `https://github.com/${guildConfig.github.repo}/tree/${guildConfig.github.branch}/addons/casta-fishing`
+/** The same folder zipped at build (scripts/zip-addon.mjs). */
+const addonZip = `${import.meta.env.BASE_URL}casta-fishing.zip`
 
 type Search = { who?: string }
 
@@ -102,9 +108,14 @@ function Fishing() {
               : `${catches.length} ${catches.length === 1 ? 'catch' : 'catches'} by ${board.length} ${board.length === 1 ? 'fisher' : 'fishers'}`}
           </p>
         </div>
-        <Link to="/fishing/register" className="button button--primary">
-          Register a catch
-        </Link>
+        <div className="page-head__actions">
+          <a href={addonZip} className="button" download>
+            Download the addon (.zip)
+          </a>
+          <Link to="/fishing/register" className="button button--primary">
+            Register a catch
+          </Link>
+        </div>
       </div>
 
       <div className="fish-records">
@@ -252,8 +263,9 @@ function Fishing() {
       </section>
 
       <p className="muted fish-note">
-        The casta-fishing addon posts big catches in guild chat. Register them here to get them on the board; the page updates a few
-        minutes after a catch is saved.
+        The <a href={addonZip} download>casta-fishing addon</a> posts big catches in guild chat. Extract the zip into the game's{' '}
+        <code>{'Interface\\AddOns'}</code> folder (<a href={addonUrl} target="_blank" rel="noopener noreferrer">install guide</a>
+        ). Register catches here to get them on the board; the page updates a few minutes after a catch is saved.
       </p>
     </main>
   )

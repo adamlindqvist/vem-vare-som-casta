@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "npm run fetch-data && vite dev --port 3000",
+    "dev": "npm run fetch-data && npm run zip-addon && vite dev --port 3000",
     "fetch-data": "node scripts/fetch-data.mjs",
-    "build": "npm run fetch-data && vite build",
+    "zip-addon": "node scripts/zip-addon.mjs",
+    "build": "npm run fetch-data && npm run zip-addon && vite build",
     "preview": "node scripts/serve-static.mjs",
     "typecheck": "tsc --noEmit",
     "mock-api": "node scripts/mock-blizzard.mjs"
