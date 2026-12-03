@@ -138,7 +138,13 @@ export type Character = {
   stats: StatGroup[] | null
   talents: TalentTree[] | null
   professions: Profession[] | null
-  achievements: { total: number | null; points: number | null; recent: Achievement[] } | null
+  achievements: {
+    total: number | null
+    points: number | null
+    recent: Achievement[]
+    /** Every completed achievement, for guild firsts. Missing on data saved before it was kept. */
+    completed?: (Achievement & { id: number })[]
+  } | null
   pvp: { honorableKills: number | null; rank: string | null; battlegrounds: Battleground[] } | null
   history: LevelPoint[]
   /** Missing on data saved before reputations were fetched; null when Blizzard returned nothing. */
@@ -159,7 +165,7 @@ export type CharacterData = Meta & { character: Character | null }
  * `link` is false when the member has no character page (left the guild, or not fetched yet).
  */
 export type GuildEvent = {
-  kind: 'level' | 'achievement' | 'joined' | 'left'
+  kind: 'level' | 'achievement' | 'exalted' | 'joined' | 'left'
   t: number
   slug: string
   name: string
@@ -168,8 +174,36 @@ export type GuildEvent = {
   link: boolean
   level?: number
   achievement?: string
+  /** Faction name, for exalted. */
+  faction?: string
+  /** Set when this made the member first in the guild (src/server/firsts.ts): the first's label, e.g. "Level 40". */
+  first?: string
 }
 export type EventsData = { events: GuildEvent[] }
+
+/** What a guild first is for: a level, an achievement or exalted with a faction. */
+export type FirstGroup = 'level' | 'profession' | 'explore' | 'exalted' | 'achievement'
+
+/**
+ * The first member to do something (src/server/firsts.ts). `dayOnly`: the time is known to the day only
+ * (levels and exalted are seen by the hourly data run; achievements have Blizzard's exact time).
+ */
+export type GuildFirst = {
+  key: string
+  group: FirstGroup
+  label: string
+  t: number
+  dayOnly: boolean
+  slug: string
+  name: string
+  surname: string | null
+  classId: number
+  link: boolean
+  /** Already past the milestone when the site first saw the member: reached by `t` at the latest. */
+  before?: boolean
+}
+/** public/data/firsts.json. `waiting`: level milestones nobody has reached yet. `since`: when the site began following the guild. */
+export type FirstsData = { firsts: GuildFirst[]; waiting: { key: string; label: string }[]; since: number | null; fetchedAt: number }
 
 /** One leaderboard row. */
 export type LeaderRow = { slug: string; name: string; surname: string | null; classId: number; value: number }

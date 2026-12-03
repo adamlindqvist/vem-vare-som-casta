@@ -1,6 +1,6 @@
 import { Writes, getMany } from './db'
 import { levelUpTime } from './history'
-import type { Character, GuildEvent, RosterMember } from '../lib/types'
+import type { Character, GuildEvent, GuildFirst, RosterMember } from '../lib/types'
 
 /**
  * The front page's feed. Level-ups and achievements are read from the character data on every run,
@@ -63,6 +63,30 @@ export async function rosterEvents(members: RosterMember[], now = Date.now()): P
   writes.set(ROSTER_EVENTS_KEY, all)
   await writes.flush()
   return all
+}
+
+/**
+ * Marks the feed's level-ups and profession achievements that made someone first in the guild, and adds
+ * exalted firsts, which have no event of their own. Other achievements aren't marked: in a small guild
+ * nearly every one is a first, and the /firsts page lists them all. A level-up is marked when it's the same member
+ * and day as a level first (a jump from 39 to 41 in one day still shows as the first to 40).
+ */
+export function markFirsts(events: Omit<GuildEvent, 'link'>[], firsts: GuildFirst[], since: number): Omit<GuildEvent, 'link'>[] {
+  const marked = events.map((e) => {
+    if (e.kind === 'achievement') {
+      const f = firsts.find((f) => f.group === 'profession' && f.slug === e.slug && f.t === e.t && f.label === e.achievement)
+      return f ? { ...e, first: f.label } : e
+    }
+    if (e.kind === 'level') {
+      const f = firsts.find((f) => f.group === 'level' && !f.before && f.slug === e.slug && stockholmDay(f.t) === stockholmDay(e.t))
+      return f ? { ...e, first: f.label } : e
+    }
+    return e
+  })
+  const exalted = firsts
+    .filter((f) => f.group === 'exalted' && f.t >= since)
+    .map((f) => ({ kind: 'exalted' as const, t: f.t, slug: f.slug, name: f.name, surname: f.surname, classId: f.classId, faction: f.label, first: 'Exalted' }))
+  return [...marked, ...exalted]
 }
 
 /** Newest first, within the window, with `link` set for members that have a character page. */

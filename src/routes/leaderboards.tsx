@@ -81,13 +81,18 @@ function Leaderboards() {
               : `Totalt sedan karaktären skapades, för ${data.members} medlemmar.`}
           </p>
         </div>
-        <div className="segmented" role="group" aria-label="Period">
+        <div className="page-head__actions">
+          <Link to="/firsts" className="button">
+            Först i guilden
+          </Link>
+          <div className="segmented" role="group" aria-label="Period">
           <button type="button" aria-pressed={period === 'all'} onClick={() => setPeriod('all')}>
             Totalt
           </button>
           <button type="button" aria-pressed={period === 'week'} onClick={() => setPeriod('week')}>
             Den här veckan
           </button>
+          </div>
         </div>
       </div>
 

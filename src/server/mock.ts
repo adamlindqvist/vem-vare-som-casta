@@ -199,6 +199,11 @@ export function demoCharacter(slug: string): Character | null {
         { name: 'Explore the Barrens', completedAt: Date.now() - 6 * day },
         { name: 'Fifty honorable kills', completedAt: Date.now() - 9 * day },
       ],
+      completed: [
+        { id: 750, name: 'Explore the Barrens', completedAt: Date.now() - 6 * day - (h % 9) * 3600_000 },
+        { id: 62021, name: 'Journeyman Engineer', completedAt: Date.now() - (3 + (h % 20)) * day },
+        { id: 513, name: 'Fifty honorable kills', completedAt: Date.now() - 9 * day - (h % 30) * 3600_000 },
+      ],
     },
     pvp: {
       honorableKills: 40 + (h % 900),

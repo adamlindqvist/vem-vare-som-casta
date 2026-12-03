@@ -7,8 +7,9 @@ import { getRoster, loadRoster } from './guild'
 import { resolveTalentLayouts } from './talents'
 import { captureModels } from './modelviewer'
 import { buildLeaderboards, weekBases } from './leaderboards'
-import { achievementEvents, buildFeed, feedSince, levelEvents, rosterEvents } from './events'
-import type { Character } from '../lib/types'
+import { achievementEvents, buildFeed, feedSince, levelEvents, markFirsts, rosterEvents } from './events'
+import { firstsData, mergeFirsts, updateFirsts } from './firsts'
+import type { Character, GuildFirst } from '../lib/types'
 
 /**
  * Run by `npm run fetch-data` (scripts/fetch-data.mjs) before each build, hourly in the deploy workflow.
@@ -20,6 +21,7 @@ import type { Character } from '../lib/types'
  * 4. Saves the 3D model viewer's files for characters whose look changed (src/server/modelviewer.ts).
  * 5. Writes events.json, the front page's feed of level-ups, achievements, joins and leaves (src/server/events.ts).
  * 6. Writes leaderboards.json from the game's statistics, all-time and this week (src/server/leaderboards.ts).
+ * 7. Writes firsts.json, the guild's firsts (src/server/firsts.ts); new ones are marked in the feed.
  */
 const checkedKey = (slug: string) => `checked:${slug}`
 
@@ -38,7 +40,10 @@ export async function writeSnapshot(outDir: string) {
       write(`character/${m.slug}.json`, c)
       if (c.character) chars.push(c.character)
     }
-    writeFeed(write, chars, [], new Set(chars.map((c) => c.slug)))
+    const demoPages = new Set(chars.map((c) => c.slug))
+    const demoFirsts = firstsData(mergeFirsts(chars, {}, null).records, demoPages, Date.now() - 30 * 24 * 3600_000)
+    write('firsts.json', demoFirsts)
+    writeFeed(write, chars, [], demoPages, demoFirsts.firsts)
     // Demo: pretend the week began with 90% of today's numbers.
     const bases = new Map(chars.map((c) => [c.slug, Object.fromEntries(Object.entries(c.counters ?? {}).map(([k, v]) => [k, Math.floor(v * 0.9)]))]))
     write('leaderboards.json', buildLeaderboards(chars, bases))
@@ -107,12 +112,13 @@ export async function writeSnapshot(outDir: string) {
     stale: roster.stale || stale,
   })
 
-  writeFeed(
-    write,
+  const pageSlugs = new Set(characters.map((c) => c.character.slug))
+  const firsts = await updateFirsts(
     characters.map((c) => c.character),
-    await rosterEvents(data.members),
-    new Set(characters.map((c) => c.character.slug)),
+    pageSlugs,
   )
+  write('firsts.json', firsts)
+  writeFeed(write, characters.map((c) => c.character), await rosterEvents(data.members), pageSlugs, firsts.firsts)
 
   const chars = characters.map((c) => c.character)
   write('leaderboards.json', buildLeaderboards(chars, await weekBases(chars)))
@@ -126,8 +132,14 @@ export async function writeSnapshot(outDir: string) {
   )
 }
 
-function writeFeed(write: (path: string, data: unknown) => void, chars: Character[], fromRoster: Parameters<typeof buildFeed>[0], pages: Set<string>) {
+function writeFeed(
+  write: (path: string, data: unknown) => void,
+  chars: Character[],
+  fromRoster: Parameters<typeof buildFeed>[0],
+  pages: Set<string>,
+  firsts: GuildFirst[],
+) {
   const since = feedSince()
   const events = [...fromRoster, ...chars.flatMap((c) => [...levelEvents(c, since), ...achievementEvents(c, since)])]
-  write('events.json', { events: buildFeed(events, pages) })
+  write('events.json', { events: buildFeed(markFirsts(events, firsts, since), pages) })
 }

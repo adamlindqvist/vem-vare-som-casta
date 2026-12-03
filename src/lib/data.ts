@@ -1,5 +1,5 @@
 import { createIsomorphicFn } from '@tanstack/react-start'
-import type { CharacterData, ClassTalents, EventsData, LeaderboardsData, RosterData } from './types'
+import type { CharacterData, ClassTalents, EventsData, FirstsData, LeaderboardsData, RosterData } from './types'
 
 /**
  * The pages read the JSON files that `npm run fetch-data` writes to public/data/.
@@ -54,4 +54,9 @@ export async function loadEvents(): Promise<EventsData> {
 /** The leaderboards (src/server/leaderboards.ts), or null before the first data run. */
 export async function loadLeaderboards(): Promise<LeaderboardsData | null> {
   return loadJson('leaderboards.json')
+}
+
+/** The guild's firsts (src/server/firsts.ts), or null before the first data run that wrote them. */
+export async function loadFirsts(): Promise<FirstsData | null> {
+  return loadJson('firsts.json')
 }

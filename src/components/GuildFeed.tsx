@@ -31,18 +31,41 @@ function Who({ e }: { e: Pick<GuildEvent, 'slug' | 'name' | 'classId' | 'link'> 
   )
 }
 
+/** "först i guilden", naming the milestone when a one-day jump went past it (39 to 41 makes the first to 40). */
+function FirstMark({ e }: { e: GuildEvent }) {
+  if (!e.first) return null
+  const milestone = e.kind === 'level' && e.first !== `Level ${e.level}` ? ` till ${e.first.toLowerCase()}` : ''
+  return (
+    <>
+      {' '}
+      <Link to="/firsts" className="feed__first">
+        först i guilden{milestone}
+      </Link>
+    </>
+  )
+}
+
 function eventText(e: GuildEvent) {
   switch (e.kind) {
     case 'level':
       return (
         <>
           nådde <b>level {e.level}</b>
+          <FirstMark e={e} />
         </>
       )
     case 'achievement':
       return (
         <>
           fick achievement <b className="feed__achievement">{e.achievement}</b>
+          <FirstMark e={e} />
+        </>
+      )
+    case 'exalted':
+      return (
+        <>
+          blev <b>exalted</b> med {e.faction}
+          <FirstMark e={e} />
         </>
       )
     case 'joined':

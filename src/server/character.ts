@@ -261,7 +261,10 @@ function normalizeAchievements(raw: any) {
     .sort((a: any, b: any) => b.completed_timestamp - a.completed_timestamp)
     .slice(0, 10)
     .map((a: any) => ({ name: text(a.achievement) ?? 'Achievement', completedAt: a.completed_timestamp }))
-  return { total: raw.total_quantity ?? null, points: raw.total_points ?? null, recent }
+  const completed = (raw.achievements ?? [])
+    .filter((a: any) => typeof a.completed_timestamp === 'number' && typeof (a.id ?? a.achievement?.id) === 'number')
+    .map((a: any) => ({ id: a.id ?? a.achievement.id, name: text(a.achievement) ?? 'Achievement', completedAt: a.completed_timestamp }))
+  return { total: raw.total_quantity ?? null, points: raw.total_points ?? null, recent, completed }
 }
 
 /**
