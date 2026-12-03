@@ -109,19 +109,26 @@ p { margin: 0; }
   background: radial-gradient(closest-side, rgb(233 180 76 / 0.12), transparent);
 }
 .group-photo__row { display: flex; justify-content: center; align-items: flex-end; }
-.group-photo__row--back { --size: 0.82; margin-bottom: -9%; filter: brightness(0.7) saturate(0.85); }
+.group-photo__row--back { --size: 0.82; margin-bottom: -9%; }
+/* Dim the back row on the images, not the row: a filter on the row would trap hover labels under the front row. */
+.group-photo__row--back img { filter: brightness(0.7) saturate(0.85); }
 .group-photo__figure {
   --w: calc(var(--size, 1) * min(280px, 100% / (var(--n) * (1 - var(--overlap)) + var(--overlap))));
   position: relative; flex: none; width: var(--w); aspect-ratio: 1000 / 760; margin: 0 calc(var(--w) * var(--overlap) / -2);
 }
 .group-photo__figure img { position: absolute; max-width: none; width: 160%; left: -25%; top: -34.2%; pointer-events: none; transition: filter 0.15s; }
 .group-photo__figure::after {
-  content: ''; position: absolute; left: 25%; right: 25%; bottom: -2%; height: 8%; z-index: -1;
+  content: ''; position: absolute; left: 25%; right: 25%; bottom: -2%; height: 8%; z-index: -1; pointer-events: none;
   background: radial-gradient(closest-side, rgb(0 0 0 / 0.6), transparent);
 }
+/* Before hydration a box in the middle of each figure is the link. Once live, GroupPhoto finds the figure under the
+   pointer from its alpha mask and only that figure's link takes the pointer. */
 .group-photo__hit { position: absolute; inset: 5% 33% 0; z-index: 1; }
-.group-photo__figure:has(.group-photo__hit:hover, .group-photo__hit:focus-visible) { z-index: 2; }
-.group-photo__figure:has(.group-photo__hit:hover, .group-photo__hit:focus-visible) img { filter: brightness(1.25) drop-shadow(0 0 10px rgb(233 180 76 / 0.35)); }
+.group-photo--live .group-photo__hit { inset: 0; pointer-events: none; }
+.group-photo--live .is-hovered .group-photo__hit { pointer-events: auto; z-index: 3; }
+.group-photo__hit:focus-visible { z-index: 3; }
+.group-photo__figure:is(.is-hovered, :has(.group-photo__hit:focus-visible)) img,
+.group-photo:not(.group-photo--live) .group-photo__figure:has(.group-photo__hit:hover) img { filter: brightness(1.25) drop-shadow(0 0 10px rgb(233 180 76 / 0.35)); }
 .group-photo__name {
   position: absolute; left: 50%; bottom: -1.4rem; transform: translateX(-50%); white-space: nowrap; text-align: center;
   padding: 0.25rem 0.6rem; border: 1px solid var(--bronze); border-radius: var(--radius-s); background: var(--tooltip-bg);
@@ -129,7 +136,8 @@ p { margin: 0; }
   opacity: 0; pointer-events: none; transition: opacity 0.15s;
 }
 .group-photo__name small { display: block; color: var(--muted); font-family: var(--body); font-size: 0.75rem; }
-.group-photo__hit:hover .group-photo__name, .group-photo__hit:focus-visible .group-photo__name { opacity: 1; }
+.is-hovered .group-photo__name, .group-photo__hit:focus-visible .group-photo__name,
+.group-photo:not(.group-photo--live) .group-photo__hit:hover .group-photo__name { opacity: 1; }
 .group-photo__hit:hover { text-decoration: none; }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--bronze); }
 .news-list { display: grid; gap: 1.25rem; list-style: none; padding: 0; margin: 0; }
