@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 
 /**
@@ -9,12 +9,31 @@ export function useTooltip<T extends HTMLElement>() {
   const ref = useRef<T>(null)
   const [open, setOpen] = useState(false)
   const id = useId()
+  // A tap fires emulated mouseenter and focus before click. Those would open the tooltip and the click
+  // would close it again, so a tap needed two presses. Hover counts only for a real mouse; a tap toggles.
+  const touch = useRef(false)
+  const isMouse = (e: PointerEvent) => e.pointerType === 'mouse'
+
+  // Touch has no mouseleave, and iOS doesn't focus buttons on tap (so no blur): close on a tap elsewhere.
+  useEffect(() => {
+    if (!open) return
+    const outside = (e: globalThis.PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [open])
+
   const props = {
-    onMouseEnter: () => setOpen(true),
-    onMouseLeave: () => setOpen(false),
-    onFocus: () => setOpen(true),
+    onPointerDown: (e: PointerEvent) => (touch.current = !isMouse(e)),
+    onPointerEnter: (e: PointerEvent) => isMouse(e) && setOpen(true),
+    onPointerLeave: (e: PointerEvent) => isMouse(e) && setOpen(false),
+    onFocus: () => !touch.current && setOpen(true),
     onBlur: () => setOpen(false),
-    onClick: () => setOpen((o) => !o),
+    onClick: () => {
+      if (touch.current) setOpen((o) => !o)
+      touch.current = false
+    },
     'aria-describedby': open ? id : undefined,
   }
   return { ref, open, id, props }

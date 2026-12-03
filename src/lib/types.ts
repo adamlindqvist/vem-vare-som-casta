@@ -94,6 +94,9 @@ export type Achievement = { name: string; completedAt: number }
 
 export type LevelPoint = { t: number; level: number }
 
+/** One faction from /reputations. `tier` is 0 (Hated) to 7 (Exalted); `value` of `max` is progress within the tier. */
+export type Reputation = { id: number | null; name: string; standing: string; tier: number; value: number; max: number }
+
 /** A hunter's tamed pet (/hunter-pets). `family` and `image` come from the creature and its render, saved 30 days. */
 export type HunterPet = {
   name: string
@@ -138,6 +141,8 @@ export type Character = {
   achievements: { total: number | null; points: number | null; recent: Achievement[] } | null
   pvp: { honorableKills: number | null; rank: string | null; battlegrounds: Battleground[] } | null
   history: LevelPoint[]
+  /** Missing on data saved before reputations were fetched; null when Blizzard returned nothing. */
+  reputations?: Reputation[] | null
   /** Hunters only. Undefined for other classes and on data saved before pets were fetched; null when Blizzard returned nothing. */
   pets?: HunterPet[] | null
   /** Set only when the viewer's files have been saved to public/modelviewer (src/server/modelviewer.ts). */

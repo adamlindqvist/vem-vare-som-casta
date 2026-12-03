@@ -6,7 +6,7 @@ import { demoCharacter } from './mock'
 import { normalizeAppearance, resolveModel } from './appearance'
 import { SLOT_NAMES } from '../lib/wow'
 import type {
-  Achievement, Battleground, Character, CharacterData, ColoredText, HunterPet, Item, Profession, StatGroup, TalentTree,
+  Achievement, Battleground, Character, CharacterData, ColoredText, HunterPet, Item, Profession, Reputation, StatGroup, TalentTree,
 } from '../lib/types'
 
 const text = (v: any): string | null => (typeof v === 'string' ? v : typeof v?.name === 'string' ? v.name : null)
@@ -300,6 +300,28 @@ function normalizePvp(raw: any) {
   return hk == null && !rank && !battlegrounds.length ? null : { honorableKills: hk, rank, battlegrounds }
 }
 
+const STANDINGS = ['Hated', 'Hostile', 'Unfriendly', 'Neutral', 'Friendly', 'Honored', 'Revered', 'Exalted']
+
+function normalizeReputations(raw: any): Reputation[] | null {
+  if (!raw || !Array.isArray(raw.reputations)) return null
+  const n = (v: any) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+  return raw.reputations
+    .map((r: any): Reputation | null => {
+      const name = text(r.faction)
+      const tier = n(r.standing?.tier)
+      if (!name || tier == null) return null
+      return {
+        id: n(r.faction?.id),
+        name,
+        standing: text(r.standing) ?? STANDINGS[tier] ?? `Tier ${tier}`,
+        tier,
+        value: n(r.standing?.value) ?? 0,
+        max: n(r.standing?.max) ?? 0,
+      }
+    })
+    .filter((r: Reputation | null): r is Reputation => r !== null)
+}
+
 function normalizeMedia(raw: any) {
   const asset = (...keys: string[]) => {
     for (const k of keys) {
@@ -316,21 +338,24 @@ function normalizeMedia(raw: any) {
 type Details = Omit<ReturnType<typeof normalizeDetails>, 'equipment'> & {
   equipmentRaw: any
   counters?: Record<string, number> | null
+  /** Missing on data saved before reputations were fetched. */
+  reputations?: Reputation[] | null
   /** Hunters only; missing on data saved before pets were fetched. */
   pets?: RawPet[] | null
 }
 
-const SUBPATHS = ['/equipment', '/character-media', '/statistics', '/specializations', '/professions', '/achievements', '/pvp-summary', '/appearance', '/achievements/statistics']
+const SUBPATHS = ['/equipment', '/character-media', '/statistics', '/specializations', '/professions', '/achievements', '/pvp-summary', '/appearance', '/achievements/statistics', '/reputations']
 
 async function fetchDetails(slug: string, hunter: boolean) {
   const paths = hunter ? [...SUBPATHS, '/hunter-pets'] : SUBPATHS
-  const [equipment, media, statistics, specializations, professions, achievements, pvp, appearance, counters, pets] = await Promise.all(
+  const [equipment, media, statistics, specializations, professions, achievements, pvp, appearance, counters, reputations, pets] = await Promise.all(
     paths.map((sub) => bnet(charPath(slug, sub), 'profile').catch(() => null)),
   )
   return {
     equipmentRaw: equipment,
     ...normalizeDetails(media, statistics, specializations, professions, achievements, pvp, appearance),
     counters: normalizeCounters(counters),
+    reputations: normalizeReputations(reputations),
     ...(hunter && { pets: normalizePets(pets) }),
   }
 }
@@ -427,6 +452,7 @@ export async function getCharacter(slugInput: string, opts: { force?: boolean; o
     professions: d.professions,
     achievements: d.achievements,
     pvp: d.pvp,
+    ...(d.reputations !== undefined && { reputations: d.reputations }),
     ...(s.character_class?.id === HUNTER && d.pets !== undefined && { pets }),
     history,
     model,

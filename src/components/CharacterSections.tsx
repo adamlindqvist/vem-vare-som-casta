@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { formatDate, formatNumber } from '../lib/format'
-import type { Battleground, Character, ClassTalents, HunterPet, LevelPoint } from '../lib/types'
+import type { Battleground, Character, ClassTalents, HunterPet, LevelPoint, Reputation } from '../lib/types'
 import { PaperDoll } from './PaperDoll'
 import { TalentTrees } from './TalentTrees'
 
@@ -34,6 +34,12 @@ export function CharacterSections({ character: c, talentLayout }: { character: C
         <Section title="Professions">
           <Professions c={c} />
         </Section>
+        {/* Hidden on data saved before reputations were fetched, until the next fetch. */}
+        {c.reputations !== undefined && (
+          <Section title="Reputation">
+            <Reputations c={c} />
+          </Section>
+        )}
         <Section title="PvP">
           <Pvp c={c} bgs={bgs} />
         </Section>
@@ -161,6 +167,55 @@ function Professions({ c }: { c: Character }) {
           </div>
         </div>
       ))}
+    </div>
+  )
+}
+
+/** Faction groups as in the game's reputation pane; anything not listed goes under Other. */
+const REP_GROUPS: [string, number[]][] = [
+  ['Horde', [76, 81, 530, 68]],
+  ['Horde Forces', [889, 510, 729]],
+  ['Alliance', [72, 69, 47, 54]],
+  ['Alliance Forces', [890, 509, 730]],
+  ['Steamwheedle Cartel', [21, 369, 470, 577]],
+]
+
+function Reputations({ c }: { c: Character }) {
+  if (!c.reputations) return <Missing what="reputation" />
+  if (c.reputations.length === 0) return <p className="muted">{c.name} har ingen reputation hos någon faction än.</p>
+  const groups = [...REP_GROUPS.map(([name, ids]) => ({ name, reps: c.reputations!.filter((r) => r.id != null && ids.includes(r.id)) }))]
+  const grouped = new Set(groups.flatMap((g) => g.reps))
+  groups.push({ name: 'Other', reps: c.reputations.filter((r) => !grouped.has(r)) })
+  return (
+    <div className="reps">
+      {groups
+        .filter((g) => g.reps.length)
+        .map((g) => (
+          <div key={g.name} className="reps__group">
+            <h3>{g.name}</h3>
+            {[...g.reps]
+              .sort((a, b) => a.name.localeCompare(b.name, 'en'))
+              .map((r) => (
+                <RepRow key={r.id ?? r.name} r={r} />
+              ))}
+          </div>
+        ))}
+    </div>
+  )
+}
+
+const repColor = (tier: number) => (tier <= 1 ? 'hostile' : tier === 2 ? 'unfriendly' : tier === 3 ? 'neutral' : 'friendly')
+
+function RepRow({ r }: { r: Reputation }) {
+  const pct = r.max > 0 ? Math.min(100, Math.max(0, (r.value / r.max) * 100)) : 100
+  return (
+    <div className="rep">
+      <span className="rep__name">{r.name}</span>
+      <div className={`rep__bar rep__bar--${repColor(r.tier)}`} title={r.max > 0 ? `${formatNumber(r.value)} / ${formatNumber(r.max)}` : undefined}>
+        <div className="rep__fill" style={{ width: `${pct}%` }} />
+        <span className="rep__standing">{r.standing}</span>
+      </div>
+      <span className="rep__num muted">{r.max > 0 ? `${formatNumber(r.value)} / ${formatNumber(r.max)}` : ''}</span>
     </div>
   )
 }

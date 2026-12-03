@@ -208,6 +208,16 @@ export function demoCharacter(slug: string): Character | null {
         { name: 'Arathi Basin', played: 3 + (h % 9), won: 1 + (h % 5), lost: 2 + (h % 9) - (h % 5) },
       ],
     },
+    reputations: [
+      { id: 76, name: 'Orgrimmar', standing: 'Honored', tier: 5, value: 2100 + (h % 5000), max: 12000 },
+      { id: 530, name: 'Darkspear Trolls', standing: 'Friendly', tier: 4, value: 1500 + (h % 4000), max: 6000 },
+      { id: 81, name: 'Thunder Bluff', standing: 'Friendly', tier: 4, value: h % 6000, max: 6000 },
+      { id: 68, name: 'Undercity', standing: 'Neutral', tier: 3, value: 900 + (h % 2000), max: 3000 },
+      { id: 889, name: 'Warsong Outriders', standing: 'Neutral', tier: 3, value: h % 3000, max: 3000 },
+      { id: 21, name: 'Booty Bay', standing: 'Friendly', tier: 4, value: 400, max: 6000 },
+      { id: 87, name: 'Bloodsail Buccaneers', standing: 'Hated', tier: 0, value: 29125, max: 36000 },
+      { id: 369, name: 'Gadgetzan', standing: 'Neutral', tier: 3, value: 1200, max: 3000 },
+    ],
     ...(m.classId === 3 && {
       pets: [
         { name: 'Raptor', level: lvl, creature: 'Highland Fleshstalker', family: 'Raptor', image: null, active: true },
