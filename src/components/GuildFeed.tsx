@@ -61,6 +61,14 @@ function eventText(e: GuildEvent) {
           <FirstMark e={e} />
         </>
       )
+    case 'boss':
+      return (
+        <>
+          dödade <b className="feed__achievement">{e.boss}</b>
+          {e.place && <> i {e.place}</>}
+          <FirstMark e={e} />
+        </>
+      )
     case 'exalted':
       return (
         <>
@@ -111,7 +119,7 @@ export function GuildFeed({ events, members, builtAt }: { events: GuildEvent[]; 
     ]
   })
   const lines = [
-    ...events.map((e) => ({ key: `${e.kind}-${e.slug}-${e.t}-${e.achievement ?? ''}`, t: e.t, dayOnly: e.kind === 'level', who: <Who e={e} />, text: eventText(e) })),
+    ...events.map((e) => ({ key: `${e.kind}-${e.slug}-${e.t}-${e.achievement ?? e.boss ?? e.faction ?? ''}`, t: e.t, dayOnly: e.kind === 'level', who: <Who e={e} />, text: eventText(e) })),
     ...fish,
   ].sort((a, b) => b.t - a.t)
 

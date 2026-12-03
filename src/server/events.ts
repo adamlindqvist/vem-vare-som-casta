@@ -67,7 +67,7 @@ export async function rosterEvents(members: RosterMember[], now = Date.now()): P
 
 /**
  * Marks the feed's level-ups and profession achievements that made someone first in the guild, and adds
- * exalted firsts, which have no event of their own. Other achievements aren't marked: in a small guild
+ * exalted and boss firsts, which have no event of their own. Other achievements aren't marked: in a small guild
  * nearly every one is a first, and the /firsts page lists them all. A level-up is marked when it's the same member
  * and day as a level first (a jump from 39 to 41 in one day still shows as the first to 40).
  */
@@ -83,10 +83,15 @@ export function markFirsts(events: Omit<GuildEvent, 'link'>[], firsts: GuildFirs
     }
     return e
   })
+  const base = (f: GuildFirst) => ({ t: f.t, slug: f.slug, name: f.name, surname: f.surname, classId: f.classId })
   const exalted = firsts
     .filter((f) => f.group === 'exalted' && f.t >= since)
-    .map((f) => ({ kind: 'exalted' as const, t: f.t, slug: f.slug, name: f.name, surname: f.surname, classId: f.classId, faction: f.label, first: 'Exalted' }))
-  return [...marked, ...exalted]
+    .map((f) => ({ kind: 'exalted' as const, ...base(f), faction: f.label, first: 'Exalted' }))
+  // Boss kills have no event of their own; only firsts with a known time are shown.
+  const bosses = firsts
+    .filter((f) => f.group === 'boss' && !f.before && f.t >= since)
+    .map((f) => ({ kind: 'boss' as const, ...base(f), boss: f.label, place: f.place ?? null, first: f.label }))
+  return [...marked, ...exalted, ...bosses]
 }
 
 /** Newest first, within the window, with `link` set for members that have a character page. */

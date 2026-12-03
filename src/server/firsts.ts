@@ -3,7 +3,8 @@ import { levelUpTime } from './history'
 import type { Character, FirstGroup, FirstsData, GuildFirst } from '../lib/types'
 
 /**
- * Guild firsts: the first member to reach a level milestone, earn an achievement or become exalted with a faction.
+ * Guild firsts: the first member to reach a level milestone, earn an achievement, become exalted with a faction
+ * or kill a boss.
  * Saved under `firsts:records` so a first stays when its holder leaves the guild or their data changes.
  * A saved first is replaced only by an earlier one (an achievement Blizzard dates before it, say).
  *
@@ -11,6 +12,8 @@ import type { Character, FirstGroup, FirstsData, GuildFirst } from '../lib/types
  *   so a member already past a milestone then reached it by that time at the latest (`before`).
  *   Firsts count while the site follows the guild: someone who joins at 60 doesn't take a first set before.
  * - Achievements: Blizzard's completed_timestamp, exact.
+ * - Bosses: the statistics' Boss Kills. The time is when the count last changed, so with one kill it's exact;
+ *   with more it's "by then at the latest" (`before`).
  * - Exalted: Blizzard has no time, so it's the data run that first sees it. `firsts:exalted` remembers what each
  *   member was already exalted with when the site first saw their reputations; only later ones count.
  */
@@ -52,6 +55,13 @@ function candidates(c: Character, now: number, newExalted: Set<string>): Record[
     // "Level 40" achievements repeat the level milestones.
     if (/^level \d+$/i.test(a.name.trim())) continue
     out.push({ key: `achievement:${a.id}`, group: achievementGroup(a.name), label: a.name, t: a.completedAt, dayOnly: false, ...who(c) })
+  }
+  for (const b of c.bossKills ?? []) {
+    if (b.last == null) continue
+    out.push({
+      key: `boss:${b.id}`, group: 'boss', label: b.boss, place: b.place, t: b.last, dayOnly: false,
+      ...(b.count > 1 && { before: true }), ...who(c),
+    })
   }
   for (const r of c.reputations ?? []) {
     if (r.tier >= 7 && newExalted.has(String(r.id ?? r.name))) out.push({ key: `exalted:${r.id ?? r.name}`, group: 'exalted', label: r.name, t: now, dayOnly: true, ...who(c) })

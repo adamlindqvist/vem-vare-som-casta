@@ -223,6 +223,10 @@ export function demoCharacter(slug: string): Character | null {
       { id: 87, name: 'Bloodsail Buccaneers', standing: 'Hated', tier: 0, value: 29125, max: 36000 },
       { id: 369, name: 'Gadgetzan', standing: 'Neutral', tier: 3, value: 1200, max: 3000 },
     ],
+    bossKills: [
+      { id: 15027, boss: 'Bazzalan', place: 'Ragefire Chasm', count: 1 + (h % 3), last: Date.now() - (5 + (h % 12)) * day },
+      ...(lvl >= 20 ? [{ id: 1092, boss: 'Archmage Arugal', place: 'Shadowfang Keep', count: 1, last: Date.now() - (2 + (h % 9)) * day }] : []),
+    ],
     ...(m.classId === 3 && {
       pets: [
         { name: 'Raptor', level: lvl, creature: 'Highland Fleshstalker', family: 'Raptor', image: null, active: true },

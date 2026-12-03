@@ -46,6 +46,44 @@ function When({ f }: { f: GuildFirst }) {
   )
 }
 
+/**
+ * Boss firsts, one card per dungeon or raid (alphabetically). Blizzard's statistics count only a dungeon's
+ * last boss (two in a few), so in practice this is the first member through each dungeon.
+ */
+function Bosses({ firsts }: { firsts: GuildFirst[] }) {
+  if (!firsts.length) return null
+  const places = [...new Set(firsts.map((f) => f.place ?? 'Övriga'))].sort((a, b) => a.localeCompare(b, 'en'))
+  return (
+    <section className="firsts-group">
+      <h2>Dungeons</h2>
+      <p className="muted firsts-group__about">Först genom varje dungeon, räknat på sista bossen. Blizzard för bara statistik över den.</p>
+      <div className="boss-grid">
+        {places.map((p) => (
+          <section key={p} className="panel boss-card">
+            <h3>{p}</h3>
+            <ul>
+              {firsts
+                .filter((f) => (f.place ?? 'Övriga') === p)
+                .sort((a, b) => a.t - b.t)
+                .map((f) => (
+                  <li key={f.key}>
+                    <span className="boss-card__boss">{f.label}</span>
+                    <span className="boss-card__who">
+                      <Who f={f} />
+                      <span className="muted">
+                        <When f={f} />
+                      </span>
+                    </span>
+                  </li>
+                ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 function Firsts() {
   const data = Route.useLoaderData()
   if (!data) {
@@ -93,6 +131,8 @@ function Firsts() {
           ))}
         </div>
       </section>
+
+      <Bosses firsts={data.firsts.filter((f) => f.group === 'boss')} />
 
       {LISTS.map(({ group, title }) => {
         const rows = data.firsts.filter((f) => f.group === group)

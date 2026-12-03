@@ -94,6 +94,9 @@ export type Achievement = { name: string; completedAt: number }
 
 export type LevelPoint = { t: number; level: number }
 
+/** A boss from the game's statistics (Dungeons & Raids > Boss Kills). `last`: when the count last changed (Blizzard's last_updated_timestamp). */
+export type BossKill = { id: number; boss: string; place: string | null; count: number; last: number | null }
+
 /** One faction from /reputations. `tier` is 0 (Hated) to 7 (Exalted); `value` of `max` is progress within the tier. */
 export type Reputation = { id: number | null; name: string; standing: string; tier: number; value: number; max: number }
 
@@ -149,6 +152,8 @@ export type Character = {
   history: LevelPoint[]
   /** Missing on data saved before reputations were fetched; null when Blizzard returned nothing. */
   reputations?: Reputation[] | null
+  /** Bosses killed, from the statistics. Missing on data saved before they were kept. */
+  bossKills?: BossKill[] | null
   /** Hunters only. Undefined for other classes and on data saved before pets were fetched; null when Blizzard returned nothing. */
   pets?: HunterPet[] | null
   /** Set only when the viewer's files have been saved to public/modelviewer (src/server/modelviewer.ts). */
@@ -165,7 +170,7 @@ export type CharacterData = Meta & { character: Character | null }
  * `link` is false when the member has no character page (left the guild, or not fetched yet).
  */
 export type GuildEvent = {
-  kind: 'level' | 'achievement' | 'exalted' | 'joined' | 'left'
+  kind: 'level' | 'achievement' | 'exalted' | 'boss' | 'joined' | 'left'
   t: number
   slug: string
   name: string
@@ -176,13 +181,16 @@ export type GuildEvent = {
   achievement?: string
   /** Faction name, for exalted. */
   faction?: string
+  /** Boss name and dungeon, for boss. */
+  boss?: string
+  place?: string | null
   /** Set when this made the member first in the guild (src/server/firsts.ts): the first's label, e.g. "Level 40". */
   first?: string
 }
 export type EventsData = { events: GuildEvent[] }
 
 /** What a guild first is for: a level, an achievement or exalted with a faction. */
-export type FirstGroup = 'level' | 'profession' | 'explore' | 'exalted' | 'achievement'
+export type FirstGroup = 'level' | 'profession' | 'explore' | 'exalted' | 'boss' | 'achievement'
 
 /**
  * The first member to do something (src/server/firsts.ts). `dayOnly`: the time is known to the day only
@@ -199,8 +207,10 @@ export type GuildFirst = {
   surname: string | null
   classId: number
   link: boolean
-  /** Already past the milestone when the site first saw the member: reached by `t` at the latest. */
+  /** Known only as "by `t` at the latest": past the milestone when first seen, or a boss already killed more than once. */
   before?: boolean
+  /** Bosses: the dungeon or raid. */
+  place?: string | null
 }
 /** public/data/firsts.json. `waiting`: level milestones nobody has reached yet. `since`: when the site began following the guild. */
 export type FirstsData = { firsts: GuildFirst[]; waiting: { key: string; label: string }[]; since: number | null; fetchedAt: number }

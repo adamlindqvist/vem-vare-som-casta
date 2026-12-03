@@ -6,7 +6,7 @@ import { demoCharacter } from './mock'
 import { normalizeAppearance, resolveModel } from './appearance'
 import { SLOT_NAMES } from '../lib/wow'
 import type {
-  Achievement, Battleground, Character, CharacterData, ColoredText, HunterPet, Item, Profession, Reputation, StatGroup, TalentTree,
+  Achievement, Battleground, Character, CharacterData, BossKill, ColoredText, HunterPet, Item, Profession, Reputation, StatGroup, TalentTree,
 } from '../lib/types'
 
 const text = (v: any): string | null => (typeof v === 'string' ? v : typeof v?.name === 'string' ? v.name : null)
@@ -284,6 +284,34 @@ function normalizeCounters(raw: any): Record<string, number> | null {
   return out
 }
 
+/**
+ * Boss kills from the statistics' Dungeons & Raids > Boss Kills, named like "Archmage Arugal kills (Shadowfang Keep)".
+ * last_updated_timestamp is the latest kill, so with a count of 1 it's the first kill's exact time.
+ */
+function normalizeBossKills(raw: any): BossKill[] | null {
+  if (!raw || !Array.isArray(raw.categories)) return null
+  const out: BossKill[] = []
+  const walk = (cat: any, inBosses: boolean) => {
+    const here = inBosses || /boss kills/i.test(text(cat) ?? '')
+    if (here) {
+      for (const s of Array.isArray(cat?.statistics) ? cat.statistics : []) {
+        if (typeof s?.id !== 'number' || typeof s.quantity !== 'number' || s.quantity < 1 || typeof s.name !== 'string') continue
+        const m = /^(.+?) kills?(?: \((.+)\))?$/i.exec(s.name.trim())
+        out.push({
+          id: s.id,
+          boss: m ? m[1] : s.name,
+          place: m?.[2] ?? null,
+          count: s.quantity,
+          last: typeof s.last_updated_timestamp === 'number' ? s.last_updated_timestamp : null,
+        })
+      }
+    }
+    for (const c of Array.isArray(cat?.sub_categories) ? cat.sub_categories : []) walk(c, here)
+  }
+  for (const c of raw.categories) walk(c, false)
+  return out
+}
+
 function normalizePvp(raw: any) {
   if (!raw) return null
   const hk = raw.honorable_kills ?? raw.honorable_kills_count ?? null
@@ -341,6 +369,7 @@ function normalizeMedia(raw: any) {
 type Details = Omit<ReturnType<typeof normalizeDetails>, 'equipment'> & {
   equipmentRaw: any
   counters?: Record<string, number> | null
+  bossKills?: BossKill[] | null
   /** Missing on data saved before reputations were fetched. */
   reputations?: Reputation[] | null
   /** Hunters only; missing on data saved before pets were fetched. */
@@ -358,6 +387,7 @@ async function fetchDetails(slug: string, hunter: boolean) {
     equipmentRaw: equipment,
     ...normalizeDetails(media, statistics, specializations, professions, achievements, pvp, appearance),
     counters: normalizeCounters(counters),
+    bossKills: normalizeBossKills(counters),
     reputations: normalizeReputations(reputations),
     ...(hunter && { pets: normalizePets(pets) }),
   }
@@ -456,6 +486,7 @@ export async function getCharacter(slugInput: string, opts: { force?: boolean; o
     achievements: d.achievements,
     pvp: d.pvp,
     ...(d.reputations !== undefined && { reputations: d.reputations }),
+    ...(d.bossKills !== undefined && { bossKills: d.bossKills }),
     ...(s.character_class?.id === HUNTER && d.pets !== undefined && { pets }),
     history,
     model,
