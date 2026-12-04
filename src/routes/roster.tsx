@@ -76,7 +76,8 @@ function Roster() {
         <div>
           <h1>Roster</h1>
           <p className="muted">
-            {data.members.length} medlemmar i {data.guild.name}
+            {data.members.length} medlemmar i {data.guild.name}. Leta upp en crafter under{' '}
+            <Link to="/crafting">Vem kan crafta?</Link>
           </p>
         </div>
         {!data.demo && <UpdatedAt fetchedAt={data.fetchedAt} />}

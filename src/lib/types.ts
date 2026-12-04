@@ -88,7 +88,9 @@ export type TalentLayout = { specId: number; name: string; icon: string | null; 
 /** public/data/talents/<classId>.json */
 export type ClassTalents = { classId: number; trees: TalentLayout[] }
 
-export type Profession = { name: string; skill: number | null; max: number | null; secondary: boolean }
+export type Recipe = { id: number; name: string }
+/** `recipes`: known recipes (/professions known_recipes). Kept in the store for /crafting; left out of character pages. */
+export type Profession = { name: string; skill: number | null; max: number | null; secondary: boolean; recipes?: Recipe[] }
 
 export type Achievement = { name: string; completedAt: number }
 
@@ -188,6 +190,15 @@ export type GuildEvent = {
   first?: string
 }
 export type EventsData = { events: GuildEvent[] }
+
+/** public/data/crafting.json (src/server/crafting.ts): who has each profession and who knows each recipe. */
+export type CraftingMember = { slug: string; name: string; surname: string | null; classId: number }
+export type CraftingData = {
+  professions: { name: string; secondary: boolean; members: (CraftingMember & { skill: number | null; max: number | null; recipes: number })[] }[]
+  recipes: { id: number; name: string; profession: string; who: string[] }[]
+  members: Record<string, CraftingMember>
+  fetchedAt: number
+}
 
 /** What a guild first is for: a level, an achievement or exalted with a faction. */
 export type FirstGroup = 'level' | 'profession' | 'explore' | 'exalted' | 'boss' | 'achievement'

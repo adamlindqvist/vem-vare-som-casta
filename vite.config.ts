@@ -32,6 +32,7 @@ export default defineConfig(({ mode }) => {
           { path: '/news' },
           { path: '/leaderboards' },
           { path: '/firsts' },
+          { path: '/crafting' },
           { path: '/fishing' },
           { path: '/fishing/register' },
           ...newsPages.map((slug) => ({ path: `/news/${slug}` })),

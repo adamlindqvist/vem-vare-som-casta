@@ -490,3 +490,18 @@ p { margin: 0; }
   .firsts li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'label label' 'who when'; }
   .firsts__label { grid-area: label; }
 }
+
+/* Vem kan crafta? (/crafting) */
+.field--grow { flex: 1 1 18rem; max-width: 28rem; }
+.field--grow .input { width: 100%; box-sizing: border-box; }
+.prof-more { margin: 1rem 0 0; font-size: 0.9rem; }
+.craft-card h3 .link-button { font: inherit; color: inherit; }
+.craft-card__row { grid-template-columns: 1fr auto; }
+.craft-prof-members { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin: 0 0 1.25rem; }
+.recipes { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; max-width: 860px; }
+.recipes li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.4rem 1rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+.recipes li:first-child { border-top: 1px solid var(--line); }
+.recipes__name { min-width: 0; overflow-wrap: anywhere; }
+.recipes__prof { display: block; color: var(--muted); font-size: 0.85rem; }
+.recipes__who { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; }
+@media (max-width: 560px) { .recipes li { grid-template-columns: minmax(0, 1fr); } }

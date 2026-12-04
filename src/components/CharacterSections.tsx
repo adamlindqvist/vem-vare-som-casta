@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useState, type PointerEvent, type ReactNode } from 'react'
 import { formatDate, formatDateTime, formatNumber, stockholmTime, TIME_ZONE } from '../lib/format'
 import type { Battleground, Character, ClassTalents, HunterPet, LevelPoint, Reputation } from '../lib/types'
@@ -151,23 +152,28 @@ function Professions({ c }: { c: Character }) {
   if (!c.professions) return <Missing what="professions" />
   if (c.professions.length === 0) return <p className="muted">{c.name} har inte lärt sig någon profession än.</p>
   return (
-    <div className="bars">
-      {c.professions.map((p) => (
-        <div key={p.name}>
-          <div className="bar__label">
-            <span>
-              {p.name} {p.secondary && <span className="muted">(sekundär)</span>}
-            </span>
-            <span className="muted">
-              {p.skill ?? '?'} / {p.max ?? '?'}
-            </span>
+    <>
+      <div className="bars">
+        {c.professions.map((p) => (
+          <div key={p.name}>
+            <div className="bar__label">
+              <span>
+                {p.name} {p.secondary && <span className="muted">(sekundär)</span>}
+              </span>
+              <span className="muted">
+                {p.skill ?? '?'} / {p.max ?? '?'}
+              </span>
+            </div>
+            <div className="bar__track">
+              <div className="bar__fill" style={{ width: `${p.skill && p.max ? Math.min(100, (p.skill / p.max) * 100) : 0}%` }} />
+            </div>
           </div>
-          <div className="bar__track">
-            <div className="bar__fill" style={{ width: `${p.skill && p.max ? Math.min(100, (p.skill / p.max) * 100) : 0}%` }} />
-          </div>
-        </div>
-      ))}
-    </div>
+        ))}
+      </div>
+      <p className="muted prof-more">
+        Se vem i guilden som kan ett visst recept under <Link to="/crafting">Vem kan crafta?</Link>
+      </p>
+    </>
   )
 }
 

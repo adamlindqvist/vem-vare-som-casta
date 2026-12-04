@@ -187,8 +187,19 @@ export function demoCharacter(slug: string): Character | null {
     ],
     professions: [
       { name: 'Skinning', skill: Math.min(300, lvl * 5), max: 300, secondary: false },
-      { name: 'Leatherworking', skill: Math.min(300, lvl * 4), max: 300, secondary: false },
-      { name: 'First Aid', skill: Math.min(300, lvl * 5), max: 300, secondary: true },
+      {
+        name: 'Leatherworking', skill: Math.min(300, lvl * 4), max: 300, secondary: false,
+        recipes: [
+          { id: 2149, name: 'Handstitched Leather Boots' },
+          { id: 2152, name: 'Light Armor Kit' },
+          ...(lvl >= 30 ? [{ id: 3765, name: 'Dark Leather Gloves' }] : []),
+          ...(lvl >= 45 ? [{ id: 9065, name: 'Turtle Scale Bracers' }] : []),
+        ],
+      },
+      {
+        name: 'First Aid', skill: Math.min(300, lvl * 5), max: 300, secondary: true,
+        recipes: [{ id: 3275, name: 'Linen Bandage' }, ...(lvl >= 30 ? [{ id: 7928, name: 'Silk Bandage' }] : [])],
+      },
       { name: 'Fishing', skill: 75, max: 150, secondary: true },
     ],
     achievements: {

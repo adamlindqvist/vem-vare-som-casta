@@ -1,0 +1,163 @@
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useMemo } from 'react'
+import { UpdatedAt } from '../components/UpdatedAt'
+import { loadCrafting } from '../lib/data'
+import { classColor, classIcon } from '../lib/wow'
+import type { CraftingMember } from '../lib/types'
+
+type Search = { q?: string; p?: string }
+
+export const Route = createFileRoute('/crafting')({
+  validateSearch: (s: Record<string, unknown>): Search => ({
+    q: typeof s.q === 'string' && s.q ? s.q : undefined,
+    p: typeof s.p === 'string' && s.p ? s.p : undefined,
+  }),
+  loader: () => loadCrafting(),
+  head: () => ({ meta: [{ title: 'Vem kan crafta?' }] }),
+  component: Crafting,
+})
+
+function Who({ m }: { m: CraftingMember }) {
+  return (
+    <Link to="/character/$slug" params={{ slug: m.slug }} className="board__who" style={{ color: classColor(m.classId) }}>
+      {classIcon(m.classId) && <img src={classIcon(m.classId)!} alt="" loading="lazy" />}
+      {m.name}
+    </Link>
+  )
+}
+
+const SHOWN = 200
+
+function Crafting() {
+  const data = Route.useLoaderData()
+  const search = Route.useSearch()
+  const navigate = useNavigate({ from: '/crafting' })
+  const set = (patch: Partial<Search>) => navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true, resetScroll: false })
+
+  const matches = useMemo(() => {
+    if (!data) return []
+    const q = search.q?.trim().toLowerCase() ?? ''
+    return data.recipes.filter((r) => (!search.p || r.profession === search.p) && (!q || r.name.toLowerCase().includes(q)))
+  }, [data, search.q, search.p])
+
+  if (!data) {
+    return (
+      <main className="page">
+        <h1>Vem kan crafta?</h1>
+        <p className="muted">Ingen professions-data än. Den skapas vid nästa datakörning.</p>
+      </main>
+    )
+  }
+
+  const listing = !!(search.q || search.p)
+  const prof = data.professions.find((p) => p.name === search.p)
+
+  return (
+    <main className="page">
+      <div className="page-head">
+        <div>
+          <h1>Vem kan crafta?</h1>
+          <p className="muted">
+            Sök på ett recept och se vem i guilden som kan det. {data.recipes.length.toLocaleString('sv-SE')} recept i{' '}
+            {data.professions.length} professions.
+          </p>
+        </div>
+      </div>
+
+      <div className="toolbar">
+        <label className="field field--grow">
+          <span className="visually-hidden">Sök recept</span>
+          <input
+            className="input"
+            type="search"
+            placeholder="Sök recept, t.ex. Heavy Dynamite"
+            value={search.q ?? ''}
+            onChange={(e) => set({ q: e.target.value || undefined })}
+          />
+        </label>
+        <label className="field">
+          <span className="visually-hidden">Profession</span>
+          <select className="select" value={search.p ?? ''} onChange={(e) => set({ p: e.target.value || undefined })}>
+            <option value="">Alla professions</option>
+            {data.professions.map((p) => (
+              <option key={p.name}>{p.name}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {prof && (
+        <div className="craft-prof-members">
+          {prof.members.map((m) => (
+            <span key={m.slug}>
+              <Who m={m} /> <span className="muted">{m.skill ?? '?'}/{m.max ?? '?'}</span>
+            </span>
+          ))}
+        </div>
+      )}
+
+      {listing ? (
+        matches.length === 0 ? (
+          <p className="empty">
+            {search.q ? `Ingen i guilden kan ett recept som matchar "${search.q}".` : `Ingen i guilden har lärt sig något recept i ${search.p} än.`}{' '}
+            <button className="button button--small" onClick={() => set({ q: undefined, p: undefined })}>
+              Rensa sökningen
+            </button>
+          </p>
+        ) : (
+          <>
+            <ul className="recipes">
+              {matches.slice(0, SHOWN).map((r) => (
+                <li key={`${r.profession}:${r.id}`}>
+                  <span className="recipes__name">
+                    {r.name}
+                    {!search.p && <span className="recipes__prof">{r.profession}</span>}
+                  </span>
+                  <span className="recipes__who">
+                    {r.who.map((slug) => data.members[slug] && <Who key={slug} m={data.members[slug]} />)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {matches.length > SHOWN && (
+              <p className="muted">
+                Visar {SHOWN} av {matches.length.toLocaleString('sv-SE')} recept. Sök mer exakt för att se resten.
+              </p>
+            )}
+          </>
+        )
+      ) : (
+        <div className="board-grid">
+          {data.professions.map((p) => {
+            const count = data.recipes.filter((r) => r.profession === p.name).length
+            return (
+              <section key={p.name} className="panel board craft-card">
+                <h3>
+                  <button type="button" className="link-button" onClick={() => set({ p: p.name })}>
+                    {p.name}
+                  </button>
+                </h3>
+                <p className="board__about">
+                  {p.secondary ? 'Sekundär' : 'Primär'}
+                  {count > 0 && ` · ${count.toLocaleString('sv-SE')} recept i guilden`}
+                </p>
+                <ol className="board__rows">
+                  {p.members.map((m) => (
+                    <li key={m.slug} className="board__row craft-card__row">
+                      <Who m={m} />
+                      <span className="board__value">
+                        {m.skill ?? '?'}
+                        <span className="muted">/{m.max ?? '?'}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )
+          })}
+        </div>
+      )}
+      <UpdatedAt fetchedAt={data.fetchedAt} />
+    </main>
+  )
+}

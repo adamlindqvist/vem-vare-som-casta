@@ -6,7 +6,7 @@ import { demoCharacter } from './mock'
 import { normalizeAppearance, resolveModel } from './appearance'
 import { SLOT_NAMES } from '../lib/wow'
 import type {
-  Achievement, Battleground, Character, CharacterData, BossKill, ColoredText, HunterPet, Item, Profession, Reputation, StatGroup, TalentTree,
+  Achievement, Battleground, Character, CharacterData, BossKill, ColoredText, HunterPet, Item, Profession, Recipe, Reputation, StatGroup, TalentTree,
 } from '../lib/types'
 
 const text = (v: any): string | null => (typeof v === 'string' ? v : typeof v?.name === 'string' ? v.name : null)
@@ -243,11 +243,24 @@ function normalizeProfessions(raw: any): Profession[] | null {
   if (!raw) return null
   const one = (p: any, secondary: boolean): Profession => {
     const tier = p.tiers?.[p.tiers.length - 1]
+    const name = text(p.profession) ?? 'Profession'
+    // Known recipes from every tier. Entries named like the profession itself ("Mining") are the skill, not a recipe.
+    const seen = new Set<number>()
+    const recipes: Recipe[] = []
+    for (const t of Array.isArray(p.tiers) ? p.tiers : []) {
+      for (const r of Array.isArray(t?.known_recipes) ? t.known_recipes : []) {
+        const rn = text(r)
+        if (typeof r?.id !== 'number' || !rn || rn === name || seen.has(r.id)) continue
+        seen.add(r.id)
+        recipes.push({ id: r.id, name: rn })
+      }
+    }
     return {
-      name: text(p.profession) ?? 'Profession',
+      name,
       skill: p.skill_points ?? tier?.skill_points ?? null,
       max: p.max_skill_points ?? tier?.max_skill_points ?? null,
       secondary,
+      recipes,
     }
   }
   const list = [...(raw.primaries ?? []).map((p: any) => one(p, false)), ...(raw.secondaries ?? []).map((p: any) => one(p, true))]

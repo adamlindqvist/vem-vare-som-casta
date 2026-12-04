@@ -9,6 +9,7 @@ import { captureModels } from './modelviewer'
 import { buildLeaderboards, weekBases } from './leaderboards'
 import { achievementEvents, buildFeed, feedSince, levelEvents, markFirsts, rosterEvents } from './events'
 import { firstsData, mergeFirsts, updateFirsts } from './firsts'
+import { buildCrafting } from './crafting'
 import type { Character, GuildFirst } from '../lib/types'
 
 /**
@@ -22,7 +23,9 @@ import type { Character, GuildFirst } from '../lib/types'
  * 5. Writes events.json, the front page's feed of level-ups, achievements, joins and leaves (src/server/events.ts).
  * 6. Writes leaderboards.json from the game's statistics, all-time and this week (src/server/leaderboards.ts).
  * 7. Writes firsts.json, the guild's firsts (src/server/firsts.ts); new ones are marked in the feed.
+ * 8. Writes crafting.json, who knows which recipes (src/server/crafting.ts). Recipes are left out of the character pages.
  */
+const withoutRecipes = (c: Character): Character => ({ ...c, professions: c.professions?.map(({ recipes: _, ...p }) => p) ?? null })
 const checkedKey = (slug: string) => `checked:${slug}`
 
 export async function writeSnapshot(outDir: string) {
@@ -37,7 +40,7 @@ export async function writeSnapshot(outDir: string) {
     const chars: Character[] = []
     for (const m of roster.members) {
       const c = await getCharacter(m.slug)
-      write(`character/${m.slug}.json`, c)
+      write(`character/${m.slug}.json`, c.character ? { ...c, character: withoutRecipes(c.character) } : c)
       if (c.character) chars.push(c.character)
     }
     const demoPages = new Set(chars.map((c) => c.slug))
@@ -47,6 +50,7 @@ export async function writeSnapshot(outDir: string) {
     // Demo: pretend the week began with 90% of today's numbers.
     const bases = new Map(chars.map((c) => [c.slug, Object.fromEntries(Object.entries(c.counters ?? {}).map(([k, v]) => [k, Math.floor(v * 0.9)]))]))
     write('leaderboards.json', buildLeaderboards(chars, bases))
+    write('crafting.json', buildCrafting(chars))
     console.log(`[data] demo data for ${roster.members.length} members (demo mode: no Blizzard API key, or DEMO_MODE=true)`)
     return
   }
@@ -101,7 +105,7 @@ export async function writeSnapshot(outDir: string) {
   })
   for (const c of characters) {
     const ch = { ...c.character, model: withModel.has(c.character.slug) ? c.character.model : null }
-    write(`character/${ch.slug}.json`, { ...c, character: ch, stale: c.stale || failed.has(ch.slug) })
+    write(`character/${ch.slug}.json`, { ...c, character: withoutRecipes(ch), stale: c.stale || failed.has(ch.slug) })
     classIds.push(ch.classId)
     if (ch.media.main) renders.set(ch.slug, ch.media.main)
     pages++
@@ -122,6 +126,7 @@ export async function writeSnapshot(outDir: string) {
 
   const chars = characters.map((c) => c.character)
   write('leaderboards.json', buildLeaderboards(chars, await weekBases(chars)))
+  write('crafting.json', buildCrafting(chars))
 
   // Talent tree layouts, one file per class. Pages without one list the talents instead.
   const layouts = await resolveTalentLayouts(classIds)

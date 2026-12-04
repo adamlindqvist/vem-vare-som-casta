@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CraftingRouteImport } from './routes/crafting'
 import { Route as FirstsRouteImport } from './routes/firsts'
 import { Route as LeaderboardsRouteImport } from './routes/leaderboards'
 import { Route as RosterRouteImport } from './routes/roster'
@@ -22,6 +23,11 @@ import { Route as NewsSlugRouteImport } from './routes/news.$slug'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CraftingRoute = CraftingRouteImport.update({
+  id: '/crafting',
+  path: '/crafting',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FirstsRoute = FirstsRouteImport.update({
@@ -67,6 +73,7 @@ const NewsSlugRoute = NewsSlugRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/crafting': typeof CraftingRoute
   '/firsts': typeof FirstsRoute
   '/leaderboards': typeof LeaderboardsRoute
   '/roster': typeof RosterRoute
@@ -78,6 +85,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/crafting': typeof CraftingRoute
   '/firsts': typeof FirstsRoute
   '/leaderboards': typeof LeaderboardsRoute
   '/roster': typeof RosterRoute
@@ -90,6 +98,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/crafting': typeof CraftingRoute
   '/firsts': typeof FirstsRoute
   '/leaderboards': typeof LeaderboardsRoute
   '/roster': typeof RosterRoute
@@ -103,6 +112,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/crafting'
     | '/firsts'
     | '/leaderboards'
     | '/roster'
@@ -114,6 +124,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/crafting'
     | '/firsts'
     | '/leaderboards'
     | '/roster'
@@ -125,6 +136,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/crafting'
     | '/firsts'
     | '/leaderboards'
     | '/roster'
@@ -137,6 +149,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CraftingRoute: typeof CraftingRoute
   FirstsRoute: typeof FirstsRoute
   LeaderboardsRoute: typeof LeaderboardsRoute
   RosterRoute: typeof RosterRoute
@@ -154,6 +167,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/crafting': {
+      id: '/crafting'
+      path: '/crafting'
+      fullPath: '/crafting'
+      preLoaderRoute: typeof CraftingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/firsts': {
@@ -217,6 +237,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CraftingRoute: CraftingRoute,
   FirstsRoute: FirstsRoute,
   LeaderboardsRoute: LeaderboardsRoute,
   RosterRoute: RosterRoute,
