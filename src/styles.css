@@ -366,6 +366,12 @@ p { margin: 0; }
 
 .chart { width: 100%; max-width: 760px; height: auto; }
 .chart text { fill: var(--muted); font: 12px var(--body); }
+.level-chart { position: relative; max-width: 760px; }
+.level-chart .chart { display: block; touch-action: pan-y; cursor: crosshair; }
+.level-chart__tip { position: absolute; transform: translate(-50%, calc(-100% - 12px)); pointer-events: none; display: flex; flex-direction: column; gap: 0.1rem; padding: 0.4rem 0.6rem; white-space: nowrap; font-size: 0.85rem; color: var(--muted); background: #0b0d12f2; border: 1px solid var(--bronze); border-radius: 4px; }
+.level-chart__tip strong { color: var(--gold-bright); font-weight: 600; }
+.level-chart__tip[data-edge='left'] { transform: translate(-12px, calc(-100% - 12px)); }
+.level-chart__tip[data-edge='right'] { transform: translate(calc(-100% + 12px), calc(-100% - 12px)); }
 
 /* ---------- Fishing ---------- */
 .fish-records { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 1.25rem; margin-bottom: 2.5rem; }

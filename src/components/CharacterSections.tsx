@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { formatDate, formatNumber } from '../lib/format'
+import { useState, type PointerEvent, type ReactNode } from 'react'
+import { formatDate, formatDateTime, formatNumber, stockholmTime, TIME_ZONE } from '../lib/format'
 import type { Battleground, Character, ClassTalents, HunterPet, LevelPoint, Reputation } from '../lib/types'
 import { PaperDoll } from './PaperDoll'
 import { TalentTrees } from './TalentTrees'
@@ -328,12 +328,31 @@ function BattlegroundTable({ rows }: { rows: Battleground[] }) {
   )
 }
 
-/** Step chart of levels the site has recorded over time. */
+/** Midnight (Swedish time) of each day between t0 and t1, thinned to at most `max` ticks. */
+function dayTicks(t0: number, t1: number, max: number) {
+  const days: number[] = []
+  const day = (t: number) => new Date(t).toLocaleDateString('sv-SE', { timeZone: TIME_ZONE })
+  let d = day(t0)
+  for (let i = 0; i < 1000; i++) {
+    const next = new Date(Date.parse(d + 'T12:00:00Z') + 86_400_000).toISOString().slice(0, 10)
+    const t = stockholmTime(next, '00:00')
+    if (t >= t1) break
+    days.push(t)
+    d = next
+  }
+  const step = Math.ceil(days.length / max)
+  return days.filter((_, i) => i % step === 0)
+}
+
+const shortDate = (t: number) => new Date(t).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', timeZone: TIME_ZONE })
+
+/** Step chart of levels the site has recorded over time. Hover or tap shows the date of each point. */
 function LevelHistory({ points, level }: { points: LevelPoint[]; level: number }) {
+  const [active, setActive] = useState<number | null>(null)
   if (points.length < 2)
     return (
       <p className="muted">
-        Sajten började följa den här karaktären på level {points[0]?.level ?? level}. Grafen fylls på när karaktären levlar.
+        Sajten började följa den här karaktären på level {points[0]?.level ?? level} {formatDate(points[0]?.t ?? Date.now())}. Grafen fylls på när karaktären levlar.
       </p>
     )
   const W = 760, H = 260, P = { l: 36, r: 12, t: 12, b: 28 }
@@ -346,22 +365,70 @@ function LevelHistory({ points, level }: { points: LevelPoint[]; level: number }
   for (let i = 1; i < points.length; i++) d += ` H${x(points[i].t)} V${y(points[i].level)}`
   d += ` H${x(t1)}`
   const gridLevels = [0, 10, 20, 30, 40, 50, 60]
+  // Keep day ticks clear of the first date (left) and "Idag" (right) labels.
+  // Today's tick is skipped too: "Idag" already marks it.
+  const today = shortDate(t1)
+  const ticks = dayTicks(t0, t1, 6).filter((t) => x(t) - P.l > 70 && W - P.r - x(t) > 40 && shortDate(t) !== today)
+
+  // The point nearest the pointer along the time axis.
+  const pick = (e: PointerEvent<SVGSVGElement>) => {
+    const box = e.currentTarget.getBoundingClientRect()
+    const px = ((e.clientX - box.left) / box.width) * W
+    let best = 0
+    for (let i = 1; i < points.length; i++) if (Math.abs(x(points[i].t) - px) < Math.abs(x(points[best].t) - px)) best = i
+    setActive(best)
+  }
+  const a = active != null ? points[active] : null
+
   return (
-    <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Level över tid, från ${points[0].level} till ${level}`}>
-      {gridLevels.map((l) => (
-        <g key={l}>
-          <line x1={P.l} x2={W - P.r} y1={y(l)} y2={y(l)} stroke="#262b35" />
-          <text x={P.l - 8} y={y(l) + 4} textAnchor="end">
-            {l}
-          </text>
-        </g>
-      ))}
-      <text x={P.l} y={H - 8}>{formatDate(t0)}</text>
-      <text x={W - P.r} y={H - 8} textAnchor="end">
-        Idag
-      </text>
-      <path d={d} fill="none" stroke="#e9b44c" strokeWidth="2.5" strokeLinejoin="round" />
-      <circle cx={x(points[points.length - 1].t)} cy={y(points[points.length - 1].level)} r="4" fill="#ffd57d" />
-    </svg>
+    <div className="level-chart">
+      <svg
+        className="chart"
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={`Level över tid, från ${points[0].level} till ${level}`}
+        onPointerMove={pick}
+        onPointerDown={pick}
+        onPointerLeave={(e) => e.pointerType === 'mouse' && setActive(null)}
+      >
+        {gridLevels.map((l) => (
+          <g key={l}>
+            <line x1={P.l} x2={W - P.r} y1={y(l)} y2={y(l)} stroke="#262b35" />
+            <text x={P.l - 8} y={y(l) + 4} textAnchor="end">
+              {l}
+            </text>
+          </g>
+        ))}
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={x(t)} x2={x(t)} y1={H - P.b} y2={H - P.b + 4} stroke="#3a4150" />
+            <text x={x(t)} y={H - 8} textAnchor="middle">
+              {shortDate(t)}
+            </text>
+          </g>
+        ))}
+        <text x={P.l} y={H - 8}>{formatDate(t0)}</text>
+        <text x={W - P.r} y={H - 8} textAnchor="end">
+          Idag
+        </text>
+        {a && <line x1={x(a.t)} x2={x(a.t)} y1={P.t} y2={H - P.b} stroke="#5a5040" strokeDasharray="3 3" />}
+        <path d={d} fill="none" stroke="#e9b44c" strokeWidth="2.5" strokeLinejoin="round" />
+        {points.map((p, i) => (
+          <circle key={i} cx={x(p.t)} cy={y(p.level)} r={i === active ? 6 : 4} fill={i === active ? '#fff3cf' : '#ffd57d'} />
+        ))}
+        {/* A wide transparent layer so the pointer is tracked anywhere on the chart. */}
+        <rect x={P.l} y={P.t} width={W - P.l - P.r} height={H - P.t - P.b} fill="transparent" />
+      </svg>
+      {a && (
+        <div
+          className="level-chart__tip"
+          style={{ left: `${(x(a.t) / W) * 100}%`, top: `${(y(a.level) / H) * 100}%` }}
+          data-edge={x(a.t) < W * 0.2 ? 'left' : x(a.t) > W * 0.8 ? 'right' : undefined}
+        >
+          <strong>Level {a.level}</strong>
+          <span>{active === 0 ? `Började följas ${formatDateTime(a.t)}` : formatDateTime(a.t)}</span>
+        </div>
+      )}
+    </div>
   )
 }
