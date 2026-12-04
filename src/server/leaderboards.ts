@@ -8,8 +8,11 @@ import type { Character, Leaderboard, LeaderRow, LeaderboardsData } from '../lib
  * numbers are saved under `statweek:{slug}`: `base` is what they had when the week began (the last numbers
  * seen the week before), and this week = now − base. A member first seen mid-week counts from then.
  */
-/** `about` is the short line under each card's title: what the game counts, in plain words. */
-export const BOARDS: { id: number; label: string; group: string; about: string }[] = [
+/**
+ * `about` is the short line under each card's title: what the game counts, in plain words.
+ * `sum`: a board of several statistics added together; its `id` is then only a key (negative, so it can't clash).
+ */
+export const BOARDS: { id: number; label: string; group: string; about: string; sum?: number[] }[] = [
   { id: 588, label: 'Honorable kills', group: 'PvP', about: 'Spelare från Alliance du varit med och dödat, i open world och battlegrounds.' },
   // Not 1487 (Total Killing Blows): on Forever it counts creatures too.
   { id: 1491, label: 'Killing blows i battlegrounds', group: 'PvP', about: 'Spelare du gett det dödande slaget i battlegrounds.' },
@@ -23,6 +26,11 @@ export const BOARDS: { id: number; label: string; group: string; about: string }
   { id: 64222, label: 'Gånger campat', group: 'Fritid', about: 'Gånger du slagit läger ute i världen.' },
   { id: 347, label: 'Uppätna måltider', group: 'Fritid', about: 'Mat du ätit, oftast för att få tillbaka health.' },
   { id: 346, label: 'Drycker', group: 'Fritid', about: 'Gånger du druckit, oftast vatten för att få tillbaka mana.' },
+  { id: -1, label: 'Mest social', group: 'Socialt', about: 'Kramar, LOL, vinkningar och hejarop tillsammans.', sum: [1042, 1066, 1065, 1045] },
+  { id: 1042, label: 'Kramar', group: 'Socialt', about: 'Gånger du kramat någon med /hug.' },
+  { id: 1066, label: 'LOL', group: 'Socialt', about: 'Gånger du skrattat med /lol.' },
+  { id: 1065, label: 'Vinkningar', group: 'Socialt', about: 'Gånger du vinkat med /wave.' },
+  { id: 1045, label: 'Hejarop', group: 'Socialt', about: 'Gånger du hejat med /cheer.' },
   { id: 60, label: 'Dödsfall', group: 'Olyckor', about: 'Alla dödsfall, oavsett orsak.' },
   { id: 114, label: 'Dött av fallskador', group: 'Olyckor', about: 'Gånger du fallit för långt.' },
   { id: 112, label: 'Drunknat', group: 'Olyckor', about: 'Gånger luften tog slut under vatten.' },
@@ -58,16 +66,15 @@ export function buildLeaderboards(chars: Character[], bases: Map<string, Counter
   const top = (rows: LeaderRow[]) =>
     rows.filter((r) => r.value > 0).sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, 'sv')).slice(0, TOP)
 
-  const boards: Leaderboard[] = BOARDS.map((b) => ({
-    ...b,
-    allTime: top(withStats.map((c) => row(c, c.counters![b.id] ?? 0))),
-    week: top(
-      withStats.map((c) => {
-        const base = bases.get(c.slug)?.[b.id]
-        // A statistic the member didn't have at the start of the week (0 then) counts in full.
-        return row(c, Math.max(0, (c.counters![b.id] ?? 0) - (base ?? 0)))
-      }),
-    ),
-  }))
+  const value = (counters: Counters | undefined, ids: number[]) => ids.reduce((total, id) => total + (counters?.[id] ?? 0), 0)
+  const boards: Leaderboard[] = BOARDS.map(({ sum, ...b }) => {
+    const ids = sum ?? [b.id]
+    return {
+      ...b,
+      allTime: top(withStats.map((c) => row(c, value(c.counters!, ids)))),
+      // A statistic the member didn't have at the start of the week (0 then) counts in full.
+      week: top(withStats.map((c) => row(c, Math.max(0, value(c.counters!, ids) - value(bases.get(c.slug), ids))))),
+    }
+  })
   return { week: { key: w.key, start: w.start, end: w.end }, boards, members: withStats.length, fetchedAt: now.getTime() }
 }
