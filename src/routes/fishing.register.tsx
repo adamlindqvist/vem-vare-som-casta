@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { loadRoster } from '../lib/data'
+import { fullName } from '../lib/format'
 import { catchFileContent, catchFileName, githubNewFileUrl, parseChatLine, today, weightFromName, type Catch } from '../lib/fishing'
 import { guildConfig } from '../guild.config'
 import type { RosterMember } from '../lib/types'
@@ -111,7 +112,7 @@ function Register() {
             <input className="input" list="register-members" value={form.character} onChange={(e) => set({ character: e.target.value })} />
             <datalist id="register-members">
               {members.map((m) => (
-                <option key={m.slug} value={m.surname ? `${m.name} ${m.surname}` : m.name} />
+                <option key={m.slug} value={fullName(m.name, m.surname)} />
               ))}
             </datalist>
             {err('character')}

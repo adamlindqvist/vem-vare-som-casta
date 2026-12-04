@@ -1,7 +1,7 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { UpdatedAt } from '../components/UpdatedAt'
 import { loadLeaderboards } from '../lib/data'
-import { formatNumber } from '../lib/format'
+import { formatNumber, fullName } from '../lib/format'
 import { classColor, classIcon } from '../lib/wow'
 import type { Leaderboard, LeaderRow } from '../lib/types'
 
@@ -25,7 +25,7 @@ function Row({ r, place }: { r: LeaderRow; place: number }) {
       <span className="board__place">{place}</span>
       <Link to="/character/$slug" params={{ slug: r.slug }} className="board__who" style={{ color: classColor(r.classId) }}>
         {classIcon(r.classId) && <img src={classIcon(r.classId)!} alt="" loading="lazy" />}
-        {r.name}
+        {fullName(r.name, r.surname)}
       </Link>
       <span className="board__value">{formatNumber(r.value)}</span>
     </li>

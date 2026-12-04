@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { catchTime, catches, findMember, recordCatches } from '../lib/fishing'
-import { dayAgo, formatDate, formatDateTime } from '../lib/format'
+import { dayAgo, formatDate, formatDateTime, fullName } from '../lib/format'
 import { classColor, classIcon } from '../lib/wow'
 import type { GuildEvent, RosterMember } from '../lib/types'
 
@@ -15,18 +15,18 @@ type Line = { key: string; t: number; dayOnly?: boolean; who: React.ReactNode; t
 const SHOWN = 8
 const WINDOW = 30 * 24 * 3600_000
 
-function Who({ e }: { e: Pick<GuildEvent, 'slug' | 'name' | 'classId' | 'link'> }) {
+function Who({ e }: { e: Pick<GuildEvent, 'slug' | 'name' | 'surname' | 'classId' | 'link'> }) {
   const style = { color: classColor(e.classId) }
   const icon = classIcon(e.classId) && <img src={classIcon(e.classId)!} alt="" loading="lazy" />
   return e.link ? (
     <Link to="/character/$slug" params={{ slug: e.slug }} className="feed__who" style={style}>
       {icon}
-      {e.name}
+      {fullName(e.name, e.surname)}
     </Link>
   ) : (
     <span className="feed__who" style={style}>
       {icon}
-      {e.name}
+      {fullName(e.name, e.surname)}
     </span>
   )
 }

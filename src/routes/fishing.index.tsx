@@ -14,6 +14,7 @@ import {
   weeklyWinners,
   type Catch,
 } from '../lib/fishing'
+import { fullName } from '../lib/format'
 import { classColor, classIcon } from '../lib/wow'
 import type { RosterMember } from '../lib/types'
 import { guildConfig } from '../guild.config'
@@ -46,7 +47,7 @@ function Fisher({ character, members }: { character: string; members: RosterMemb
     <Link to="/character/$slug" params={{ slug: m.slug }} className="member" style={{ color: classColor(m.classId) }}>
       {classIcon(m.classId) && <img src={classIcon(m.classId)!} alt="" loading="lazy" />}
       <span>
-        {m.name} {m.surname && <small>{m.surname}</small>}
+        {fullName(m.name, m.surname)}
       </span>
     </Link>
   )
@@ -215,7 +216,7 @@ function Fishing() {
                 .sort((a, b) => a.character.localeCompare(b.character, 'sv'))
                 .map((f) => (
                   <option key={f.key} value={f.key}>
-                    {f.member ? `${f.member.name}${f.member.surname ? ` ${f.member.surname}` : ''}` : f.character}
+                    {f.member ? fullName(f.member.name, f.member.surname) : f.character}
                   </option>
                 ))}
             </select>

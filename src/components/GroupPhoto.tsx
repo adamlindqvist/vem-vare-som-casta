@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
+import { fullName } from '../lib/format'
 import type { RosterMember } from '../lib/types'
 
 /** More than this and the figures get too small to make out. */
@@ -118,7 +119,7 @@ export function GroupPhoto({ members }: { members: RosterMember[] }) {
               />
               <Link to="/character/$slug" params={{ slug: m.slug }} className="group-photo__hit">
                 <span className="group-photo__name">
-                  {m.name}
+                  {fullName(m.name, m.surname)}
                   <small>
                     Level {m.level} {m.className}
                   </small>

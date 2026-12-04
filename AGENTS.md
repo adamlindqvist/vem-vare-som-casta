@@ -68,6 +68,7 @@ Roster is fetched every run; characters 50 min (just under the hourly schedule);
 - Type: Cinzel (display) and Alegreya Sans (body) from Google Fonts. All styling in src/styles.css with tokens in :root.
 - The paper-doll armory is the one bold element; keep everything else quiet. No Blizzard logos or artwork beyond what the API returns (item icons, character renders, class icons from render.worldofwarcraft.com), plus the 3D character models from Wowhead's viewer (decided 2026-12-01).
 - Copy: Swedish, sentence case, plain verbs, errors say what happened and what to do.
+- Member names: full name (fullName in src/lib/format.ts) in lists, boards, the feed, the group photo and anywhere several members appear; first name alone only where it's obvious which character is meant, like sentences on the character's own page (decided 2026-12-04).
 
 ## Guild settings
 

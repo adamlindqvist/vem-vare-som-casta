@@ -4,7 +4,7 @@ import { DataNotices } from '../components/Notices'
 import { UpdatedAt } from '../components/UpdatedAt'
 import { loadRoster } from '../lib/data'
 import { classColor, classIcon } from '../lib/wow'
-import { errorMessage } from '../lib/format'
+import { errorMessage, fullName } from '../lib/format'
 import type { RosterMember } from '../lib/types'
 
 type SortKey = 'name' | 'level' | 'class'
@@ -120,7 +120,7 @@ function Roster() {
                   <Link to="/character/$slug" params={{ slug: m.slug }} className="member" style={{ color: classColor(m.classId) }}>
                     {classIcon(m.classId) && <img src={classIcon(m.classId)!} alt="" loading="lazy" />}
                     <span>
-                      {m.name} {m.surname && <small>{m.surname}</small>}
+                      {fullName(m.name, m.surname)}
                     </span>
                   </Link>
                 </td>

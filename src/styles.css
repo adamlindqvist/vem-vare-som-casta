@@ -199,7 +199,6 @@ p { margin: 0; }
 .roster .num { text-align: right; font-variant-numeric: tabular-nums; width: 4rem; }
 .member { display: flex; align-items: center; gap: 0.7rem; font-weight: 700; }
 .member img { width: 30px; height: 30px; border-radius: 3px; border: 1px solid #000; box-shadow: 0 0 0 1px var(--bronze); }
-.member small { font-weight: 400; color: var(--muted); }
 .empty { padding: 2.5rem 1rem; text-align: center; color: var(--muted); }
 @media (max-width: 640px) { .roster .hide-sm { display: none; } }
 

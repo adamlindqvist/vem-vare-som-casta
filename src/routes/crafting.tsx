@@ -2,6 +2,7 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { UpdatedAt } from '../components/UpdatedAt'
 import { loadCrafting } from '../lib/data'
+import { fullName } from '../lib/format'
 import { classColor, classIcon } from '../lib/wow'
 import type { CraftingMember } from '../lib/types'
 
@@ -21,7 +22,7 @@ function Who({ m }: { m: CraftingMember }) {
   return (
     <Link to="/character/$slug" params={{ slug: m.slug }} className="board__who" style={{ color: classColor(m.classId) }}>
       {classIcon(m.classId) && <img src={classIcon(m.classId)!} alt="" loading="lazy" />}
-      {m.name}
+      {fullName(m.name, m.surname)}
     </Link>
   )
 }

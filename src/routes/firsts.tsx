@@ -1,7 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { UpdatedAt } from '../components/UpdatedAt'
 import { loadFirsts } from '../lib/data'
-import { formatDate, formatDateTime } from '../lib/format'
+import { formatDate, formatDateTime, fullName } from '../lib/format'
 import { classColor, classIcon } from '../lib/wow'
 import type { FirstGroup, GuildFirst } from '../lib/types'
 
@@ -24,7 +24,7 @@ function Who({ f }: { f: GuildFirst }) {
   const inner = (
     <>
       {classIcon(f.classId) && <img src={classIcon(f.classId)!} alt="" loading="lazy" />}
-      {f.name}
+      {fullName(f.name, f.surname)}
     </>
   )
   return f.link ? (
