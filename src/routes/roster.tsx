@@ -3,19 +3,18 @@ import { useMemo } from 'react'
 import { DataNotices } from '../components/Notices'
 import { UpdatedAt } from '../components/UpdatedAt'
 import { loadRoster } from '../lib/data'
-import { rankName } from '../guild.config'
 import { classColor, classIcon } from '../lib/wow'
 import { errorMessage } from '../lib/format'
 import type { RosterMember } from '../lib/types'
 
-type SortKey = 'name' | 'level' | 'class' | 'rank'
+type SortKey = 'name' | 'level' | 'class'
 type Search = { q?: string; class?: string; sort?: SortKey; desc?: boolean }
 
 export const Route = createFileRoute('/roster')({
   validateSearch: (s: Record<string, unknown>): Search => ({
     q: typeof s.q === 'string' && s.q ? s.q : undefined,
     class: typeof s.class === 'string' && s.class ? s.class : undefined,
-    sort: ['name', 'level', 'class', 'rank'].includes(s.sort as string) ? (s.sort as SortKey) : undefined,
+    sort: ['name', 'level', 'class'].includes(s.sort as string) ? (s.sort as SortKey) : undefined,
     desc: s.desc === true || s.desc === 'true' ? true : undefined,
   }),
   loader: () => loadRoster(),
@@ -32,15 +31,14 @@ const compare: Record<SortKey, (a: RosterMember, b: RosterMember) => number> = {
   name: (a, b) => a.name.localeCompare(b.name, 'sv'),
   level: (a, b) => a.level - b.level,
   class: (a, b) => a.className.localeCompare(b.className),
-  rank: (a, b) => a.rank - b.rank,
 }
 
 function Roster() {
   const data = Route.useLoaderData()
   const search = Route.useSearch()
   const navigate = useNavigate({ from: '/roster' })
-  const sort = search.sort ?? 'rank'
-  // Rank sorts ascending (Guild Master first); level defaults to highest first.
+  const sort = search.sort ?? 'level'
+  // Level defaults to highest first.
   const desc = search.desc ?? sort === 'level'
 
   const classes = useMemo(() => [...new Set(data.members.map((m) => m.className))].sort(), [data.members])
@@ -113,7 +111,6 @@ function Roster() {
               {header('level', 'Level', 'num')}
               <th className="hide-sm">Ras</th>
               {header('class', 'Klass', 'hide-sm')}
-              {header('rank', 'Rank')}
             </tr>
           </thead>
           <tbody>
@@ -132,7 +129,6 @@ function Roster() {
                 <td className="hide-sm" style={{ color: classColor(m.classId) }}>
                   {m.className}
                 </td>
-                <td>{rankName(m.rank)}</td>
               </tr>
             ))}
           </tbody>
