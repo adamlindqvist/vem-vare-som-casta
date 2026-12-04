@@ -57,11 +57,15 @@ p { margin: 0; }
 .nav a[data-status='active'] { color: var(--gold-bright); }
 .site-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; }
 .site-footer__inner { width: var(--page); margin-inline: auto; padding-block: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; justify-content: space-between; }
-@media (max-width: 640px) {
-  .brand span { display: none; }
-  .nav { margin-left: auto; }
-  .nav a { padding-inline: 0.55rem; }
+/* Narrow screens: the five menu links get their own row under the guild name, spread across the width. */
+@media (max-width: 760px) {
+  .site-header__inner { flex-wrap: wrap; gap: 0.15rem 1rem; min-height: 0; padding-block: 0.55rem 0.35rem; }
+  .nav { width: 100%; margin-left: 0; justify-content: space-between; gap: 0; }
+  .nav a { padding: 0.4rem 0.45rem; }
+  .nav a:first-child { padding-left: 0; }
+  .nav a:last-child { padding-right: 0; }
 }
+@media (max-width: 400px) { .nav a { font-size: 0.95rem; padding-inline: 0.3rem; } }
 
 /* ---------- Buttons, badges, notices ---------- */
 .button {
