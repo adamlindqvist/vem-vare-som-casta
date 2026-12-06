@@ -367,8 +367,9 @@ function LevelHistory({ points, level }: { points: LevelPoint[]; level: number }
   const maxL = 60
   const x = (t: number) => P.l + ((t - t0) / (t1 - t0)) * (W - P.l - P.r)
   const y = (l: number) => H - P.b - (l / maxL) * (H - P.t - P.b)
+  // Straight lines between the points (XP builds up gradually between levels), then flat from the last point to today.
   let d = `M${x(points[0].t)},${y(points[0].level)}`
-  for (let i = 1; i < points.length; i++) d += ` H${x(points[i].t)} V${y(points[i].level)}`
+  for (let i = 1; i < points.length; i++) d += ` L${x(points[i].t)},${y(points[i].level)}`
   d += ` H${x(t1)}`
   const gridLevels = [0, 10, 20, 30, 40, 50, 60]
   // Keep day ticks clear of the first date (left) and "Idag" (right) labels.
