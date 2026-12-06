@@ -364,14 +364,21 @@ function LevelHistory({ points, level }: { points: LevelPoint[]; level: number }
   const W = 760, H = 260, P = { l: 36, r: 12, t: 12, b: 28 }
   const t0 = points[0].t
   const t1 = Math.max(Date.now(), points[points.length - 1].t + 1)
-  const maxL = 60
+  // The y-axis runs from the first recorded level to the highest, with grid lines at a step that gives at most six of them.
+  const minL = points[0].level
+  const maxL = Math.max(level, ...points.map((p) => p.level), minL + 1)
+  const step = [1, 2, 5, 10].find((s) => (maxL - minL) / s <= 6) ?? 10
   const x = (t: number) => P.l + ((t - t0) / (t1 - t0)) * (W - P.l - P.r)
-  const y = (l: number) => H - P.b - (l / maxL) * (H - P.t - P.b)
+  const y = (l: number) => H - P.b - ((l - minL) / (maxL - minL)) * (H - P.t - P.b)
   // Straight lines between the points (XP builds up gradually between levels), then flat from the last point to today.
   let d = `M${x(points[0].t)},${y(points[0].level)}`
   for (let i = 1; i < points.length; i++) d += ` L${x(points[i].t)},${y(points[i].level)}`
   d += ` H${x(t1)}`
-  const gridLevels = [0, 10, 20, 30, 40, 50, 60]
+  // Lines at the first and highest level, and at round steps between them that keep more than half a step clear of
+  // both (12 to 23 by 2s: 12, 14, 16, 18, 20, 23; 22 would crowd 23).
+  const gridLevels = [minL]
+  for (let l = Math.ceil(minL / step) * step; l < maxL; l += step) if (l - minL > step / 2 && maxL - l > step / 2) gridLevels.push(l)
+  gridLevels.push(maxL)
   // Keep day ticks clear of the first date (left) and "Idag" (right) labels.
   // Today's tick is skipped too: "Idag" already marks it.
   const today = shortDate(t1)
