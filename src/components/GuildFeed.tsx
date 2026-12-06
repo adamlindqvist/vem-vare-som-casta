@@ -31,15 +31,14 @@ function Who({ e }: { e: Pick<GuildEvent, 'slug' | 'name' | 'surname' | 'classId
   )
 }
 
-/** "först i guilden", naming the milestone when a one-day jump went past it (39 to 41 makes the first to 40). */
+/** "först i guilden", linking to /firsts. */
 function FirstMark({ e }: { e: GuildEvent }) {
   if (!e.first) return null
-  const milestone = e.kind === 'level' && e.first !== `Level ${e.level}` ? ` till ${e.first.toLowerCase()}` : ''
   return (
     <>
       {' '}
       <Link to="/firsts" className="feed__first">
-        först i guilden{milestone}
+        först i guilden
       </Link>
     </>
   )
@@ -119,9 +118,9 @@ export function GuildFeed({ events, members, builtAt }: { events: GuildEvent[]; 
     ]
   })
   const lines = [
-    ...events.map((e) => ({ key: `${e.kind}-${e.slug}-${e.t}-${e.achievement ?? e.boss ?? e.faction ?? ''}`, t: e.t, dayOnly: e.kind === 'level', who: <Who e={e} />, text: eventText(e) })),
+    ...events.map((e) => ({ key: `${e.kind}-${e.slug}-${e.t}-${e.level ?? e.achievement ?? e.boss ?? e.faction ?? ''}`, t: e.t, dayOnly: e.kind === 'level', who: <Who e={e} />, text: eventText(e) })),
     ...fish,
-  ].sort((a, b) => b.t - a.t)
+  ].sort((a, b) => b.t - a.t) // stable: events keep buildFeed's order (higher level first) on equal times
 
   return (
     <section>
