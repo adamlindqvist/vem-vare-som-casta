@@ -48,7 +48,9 @@ function When({ f }: { f: GuildFirst }) {
 
 /**
  * Boss firsts, one card per dungeon or raid (alphabetically). Blizzard's statistics count only a dungeon's
- * last boss (two in a few), so in practice this is the first member through each dungeon.
+ * last boss (two in a few), so in practice this is the first member through each dungeon. Forever's own
+ * dungeons (Krol'dok Stronghold, The Drowned City, Excavation Site: Wetlands, Hall of Thanes) have no Boss Kills
+ * statistic, so only classic dungeons show.
  */
 function Bosses({ firsts }: { firsts: GuildFirst[] }) {
   if (!firsts.length) return null
@@ -56,7 +58,10 @@ function Bosses({ firsts }: { firsts: GuildFirst[] }) {
   return (
     <section className="firsts-group">
       <h2>Dungeons</h2>
-      <p className="muted firsts-group__about">Först genom varje dungeon, räknat på sista bossen. Blizzard för bara statistik över den.</p>
+      <p className="muted firsts-group__about">
+        Först genom varje classic dungeon, räknat på sista bossen. Blizzard har ingen statistik på nya dungeons i
+        Forever.
+      </p>
       <div className="boss-grid">
         {places.map((p) => (
           <section key={p} className="panel boss-card">
