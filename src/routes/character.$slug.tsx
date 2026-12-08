@@ -3,7 +3,8 @@ import { Lost } from '../components/Lost'
 import { CharacterSections } from '../components/CharacterSections'
 import { DataNotices } from '../components/Notices'
 import { UpdatedAt } from '../components/UpdatedAt'
-import { loadCharacter, loadTalents } from '../lib/data'
+import { GuildFeed } from '../components/GuildFeed'
+import { loadCharacter, loadEvents, loadRoster, loadTalents } from '../lib/data'
 import { errorMessage, formatNumber, fullName, timeAgo } from '../lib/format'
 import { classColor, classIcon } from '../lib/wow'
 
@@ -11,8 +12,14 @@ export const Route = createFileRoute('/character/$slug')({
   loader: async ({ params }) => {
     const data = await loadCharacter(params.slug)
     if (!data?.character) throw notFound()
-    const talentLayout = data.character.talents ? await loadTalents(data.character.classId).catch(() => null) : null
-    return { ...data, character: data.character, talentLayout }
+    // The feed and roster (for matching fishing catches) only add the character's own feed; the page works without them.
+    const [talentLayout, feed, members] = await Promise.all([
+      data.character.talents ? loadTalents(data.character.classId).catch(() => null) : null,
+      loadEvents().catch(() => ({ events: [] })),
+      loadRoster().then((r) => r.members, () => []),
+    ])
+    const events = feed.events.filter((e) => e.slug === data.character!.slug)
+    return { ...data, character: data.character, talentLayout, events, members, builtAt: Date.now() }
   },
   head: ({ loaderData }) => ({
     meta: [{ title: loaderData ? fullName(loaderData.character.name, loaderData.character.surname) : 'Karaktär' }],
@@ -62,7 +69,11 @@ function CharacterPage() {
         {!data.demo && <UpdatedAt fetchedAt={data.fetchedAt} />}
       </header>
 
-      <CharacterSections character={c} talentLayout={data.talentLayout} />
+      <CharacterSections
+        character={c}
+        talentLayout={data.talentLayout}
+        feed={<GuildFeed events={data.events} members={data.members} builtAt={data.builtAt} slug={c.slug} />}
+      />
     </main>
   )
 }

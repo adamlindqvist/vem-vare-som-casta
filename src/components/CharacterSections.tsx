@@ -9,7 +9,7 @@ import { TalentTrees } from './TalentTrees'
  * Everything on the character sheet on one page, no tabs: gear and attributes on the left,
  * talents beside them and the rest underneath.
  */
-export function CharacterSections({ character: c, talentLayout }: { character: Character; talentLayout: ClassTalents | null }) {
+export function CharacterSections({ character: c, talentLayout, feed }: { character: Character; talentLayout: ClassTalents | null; feed?: ReactNode }) {
   const split = c.talents && talentLayout ? talentLayout.trees.map((t) => c.talents!.find((x) => (x.id != null && x.id === t.specId) || x.name === t.name)?.points ?? 0) : c.talents?.map((t) => t.points)
   const bgs = c.pvp?.battlegrounds as Battleground[] | undefined
   return (
@@ -21,6 +21,7 @@ export function CharacterSections({ character: c, talentLayout }: { character: C
         <Section title="Stats">
           <Stats c={c} />
         </Section>
+        {feed && <Section title="Senaste händelser">{feed}</Section>}
       </div>
       <div className="char-grid__main">
         <Section title="Talents" sub={split?.join(' / ')}>

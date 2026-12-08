@@ -1,22 +1,34 @@
 import { Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { catchTime, catches, findMember, recordCatches } from '../lib/fishing'
-import { dayAgo, formatDate, formatDateTime, fullName } from '../lib/format'
-import { classColor, classIcon } from '../lib/wow'
-import type { GuildEvent, RosterMember } from '../lib/types'
+import { catchTime, catches, findMember, recordCatches, today, weekOf, weeklyWinners, type Catch } from '../lib/fishing'
+import { dayAgo, formatDate, formatDateTime, formatNumber, fullName, stockholmTime } from '../lib/format'
+import { classColor, classIcon, iconUrl, qualityColor } from '../lib/wow'
+import { FloatingTooltip, useTooltip } from './Tooltip'
+import { ItemTooltip } from './ItemSlot'
+import type { GuildEvent, Item, RosterMember } from '../lib/types'
 
 /**
- * "Senaste i guilden": level-ups, achievements, joins and leaves from public/data/events.json
- * (src/server/events.ts), plus new all-time fishing records from content/catches.
+ * "Senaste i guilden": the events in public/data/events.json (src/server/events.ts, src/server/changes.ts),
+ * plus fishing from content/catches: new all-time records and each finished week's biggest catch.
+ * With `slug` it's one member's own feed on their character page, with every catch of theirs.
  */
 /** `dayOnly`: the time is known to the day, not the hour (level-ups). */
 type Line = { key: string; t: number; dayOnly?: boolean; who: React.ReactNode; text: React.ReactNode }
 
 const SHOWN = 8
+/** The front page lists at most this many when opened. */
+const MAX_LINES = 60
 const WINDOW = 30 * 24 * 3600_000
 
-function Who({ e }: { e: Pick<GuildEvent, 'slug' | 'name' | 'surname' | 'classId' | 'link'> }) {
+/** On a character's own page (`short`) just the first name: it's clear who is meant, and a link would go nowhere. */
+function Who({ e, short }: { e: Pick<GuildEvent, 'slug' | 'name' | 'surname' | 'classId' | 'link'>; short?: boolean }) {
   const style = { color: classColor(e.classId) }
+  if (short)
+    return (
+      <span className="feed__who" style={style}>
+        {e.name}
+      </span>
+    )
   const icon = classIcon(e.classId) && <img src={classIcon(e.classId)!} alt="" loading="lazy" />
   return e.link ? (
     <Link to="/character/$slug" params={{ slug: e.slug }} className="feed__who" style={style}>
@@ -40,6 +52,46 @@ function FirstMark({ e }: { e: GuildEvent }) {
       <Link to="/firsts" className="feed__first">
         först i guilden
       </Link>
+    </>
+  )
+}
+
+/** The item's icon and name in its quality colour, with the game's tooltip. */
+function FeedItem({ item }: { item: Item }) {
+  const tip = useTooltip<HTMLButtonElement>()
+  return (
+    <>
+      <button ref={tip.ref} type="button" className="feed__item" style={{ color: qualityColor(item.quality) }} {...tip.props}>
+        <img src={item.icon ?? iconUrl('inv_misc_questionmark')} alt="" loading="lazy" />[{item.name}]
+      </button>
+      {tip.open && (
+        <FloatingTooltip anchor={tip.ref} id={tip.id}>
+          <ItemTooltip item={item} />
+        </FloatingTooltip>
+      )}
+    </>
+  )
+}
+
+/** "A, B och C"; past `max` names, "A, B och 3 till". */
+function list(names: string[], max = 3) {
+  const shown = names.length > max ? names.slice(0, max - 1) : names
+  const rest = names.length - shown.length
+  const parts = rest ? [...shown, `${rest} till`] : shown
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} och ${parts[parts.length - 1]}` : parts[0]
+}
+
+function Recipes({ e }: { e: GuildEvent }) {
+  const names = e.recipes ?? []
+  if (names.length === 1)
+    return (
+      <>
+        lärde sig <Link to="/crafting" search={{ q: names[0] }} className="feed__achievement">{names[0]}</Link> ({e.profession})
+      </>
+    )
+  return (
+    <>
+      lärde sig {names.length} nya recept i <Link to="/crafting" search={{ p: e.profession }}>{e.profession}</Link>: {list(names)}
     </>
   )
 }
@@ -68,11 +120,39 @@ function eventText(e: GuildEvent) {
           <FirstMark e={e} />
         </>
       )
-    case 'exalted':
+    case 'reputation':
       return (
         <>
-          blev <b>exalted</b> med {e.faction}
+          blev <b>{e.standing}</b> med {e.faction}
           <FirstMark e={e} />
+        </>
+      )
+    case 'item':
+      return <>fick {e.item ? <FeedItem item={e.item} /> : 'nytt gear'}</>
+    case 'recipes':
+      return <Recipes e={e} />
+    case 'pvprank':
+      return (
+        <>
+          nådde PvP <b>{e.rank}</b>
+        </>
+      )
+    case 'hk':
+      return (
+        <>
+          passerade <b>{formatNumber(e.kills ?? 0)} honorable kills</b>
+        </>
+      )
+    case 'pet':
+      return (
+        <>
+          tämjde {e.family ? `en ny ${e.family}` : 'en ny pet'}, <b>{e.pet}</b>
+        </>
+      )
+    case 'weekly':
+      return (
+        <>
+          vann vecka {e.week} i <Link to="/leaderboards">{list(e.boards ?? [], 4)}</Link>
         </>
       )
     case 'joined':
@@ -96,39 +176,85 @@ function useNow(builtAt: number) {
   return now
 }
 
-export function GuildFeed({ events, members, builtAt }: { events: GuildEvent[]; members: RosterMember[]; builtAt: number }) {
+const weight = (c: Catch) => `${c.weight!.toLocaleString('en-GB')} lb`
+
+function eventKey(e: GuildEvent) {
+  const what = e.level ?? e.achievement ?? e.boss ?? e.faction ?? e.item?.id ?? e.profession ?? e.rank ?? e.kills ?? e.pet ?? e.week ?? ''
+  return `${e.kind}-${e.slug}-${e.t}-${what}`
+}
+
+/** Fishing lines: records and weekly winners, and with `slug` every catch of that member's. */
+function fishLines(members: RosterMember[], builtAt: number, slug?: string): Line[] {
+  const since = builtAt - WINDOW
+  const member = (c: Catch) => findMember(c.character, members)
+  const mine = (c: Catch) => !slug || member(c)?.slug === slug
+  const who = (c: Catch) => {
+    const m = member(c)
+    return m ? <Who e={{ ...m, link: true }} short={!!slug} /> : <span className="feed__who">{c.character}</span>
+  }
+  const records = new Set(recordCatches(catches).map((c) => c.id))
+  const shown = slug ? catches : catches.filter((c) => records.has(c.id))
+  const out: Line[] = shown
+    .filter((c) => mine(c) && catchTime(c) >= since)
+    .map((c) => ({
+      key: `fish-${c.id}`,
+      t: catchTime(c),
+      who: who(c),
+      text: records.has(c.id) ? (
+        <>
+          satte nytt fiskrekord: <Link to="/fishing">{c.fish}</Link> ({weight(c)})
+        </>
+      ) : (
+        <>
+          fångade <Link to="/fishing">{c.fish}</Link>
+          {c.weight != null && <> ({weight(c)})</>}
+        </>
+      ),
+    }))
+  // A week's winner is known when it's over: shown from Monday 00:00 after it.
+  const thisWeek = weekOf(today(new Date(builtAt))).key
+  for (const w of weeklyWinners(catches)) {
+    if (w.week.key >= thisWeek || !mine(w.winner)) continue
+    const t = stockholmTime(w.week.end, '23:59') + 60_000
+    if (t < since) continue
+    out.push({
+      key: `fishweek-${w.week.key}`,
+      t,
+      who: who(w.winner),
+      text: (
+        <>
+          vann fiskeveckan {w.week.week}: <Link to="/fishing">{w.winner.fish}</Link> ({weight(w.winner)})
+        </>
+      ),
+    })
+  }
+  return out
+}
+
+export function GuildFeed({ events, members, builtAt, slug }: { events: GuildEvent[]; members: RosterMember[]; builtAt: number; slug?: string }) {
   const [all, setAll] = useState(false)
   const now = useNow(builtAt)
 
-  const fish: Line[] = recordCatches(catches).flatMap((c) => {
-    const t = catchTime(c)
-    if (t < builtAt - WINDOW) return []
-    const m = findMember(c.character, members)
-    return [
-      {
-        key: `fish-${c.id}`,
-        t,
-        who: m ? <Who e={{ ...m, link: true }} /> : <span className="feed__who">{c.character}</span>,
-        text: (
-          <>
-            satte nytt fiskrekord: <Link to="/fishing">{c.fish}</Link> ({c.weight!.toLocaleString('en-GB')} lb)
-          </>
-        ),
-      },
-    ]
-  })
   const lines = [
-    ...events.map((e) => ({ key: `${e.kind}-${e.slug}-${e.t}-${e.level ?? e.achievement ?? e.boss ?? e.faction ?? ''}`, t: e.t, dayOnly: e.kind === 'level', who: <Who e={e} />, text: eventText(e) })),
-    ...fish,
-  ].sort((a, b) => b.t - a.t) // stable: events keep buildFeed's order (higher level first) on equal times
+    ...events
+      .filter((e) => !slug || e.slug === slug)
+      .map((e) => ({ key: eventKey(e), t: e.t, dayOnly: e.kind === 'level', who: <Who e={e} short={!!slug} />, text: eventText(e) })),
+    ...fishLines(members, builtAt, slug),
+  ]
+    .sort((a, b) => b.t - a.t) // stable: events keep buildFeed's order (higher level first) on equal times
+    .slice(0, slug ? undefined : MAX_LINES)
 
   return (
     <section>
-      <div className="section-head">
-        <h2>Senaste i guilden</h2>
-      </div>
+      {!slug && (
+        <div className="section-head">
+          <h2>Senaste i guilden</h2>
+        </div>
+      )}
       {lines.length === 0 ? (
-        <p className="muted">Inget har hänt de senaste 30 dagarna. Level-ups och achievements dyker upp här.</p>
+        <p className="muted">
+          {slug ? 'Inget har hänt de senaste 30 dagarna.' : 'Inget har hänt de senaste 30 dagarna. Level-ups och achievements dyker upp här.'}
+        </p>
       ) : (
         <>
           <ul className="feed">

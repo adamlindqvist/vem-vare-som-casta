@@ -508,3 +508,10 @@ p { margin: 0; }
 .recipes__prof { display: block; color: var(--muted); font-size: 0.85rem; }
 .recipes__who { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; }
 @media (max-width: 560px) { .recipes li { grid-template-columns: minmax(0, 1fr); } }
+
+.feed__item {
+  display: inline; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; cursor: default;
+  color: inherit; text-align: left;
+}
+.feed__item img { display: inline-block; width: 18px; height: 18px; margin-right: 0.3rem; border-radius: 2px; border: 1px solid #000; vertical-align: -3px; }
+.feed__item:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; }

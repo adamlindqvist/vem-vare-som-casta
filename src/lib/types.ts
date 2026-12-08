@@ -172,7 +172,7 @@ export type CharacterData = Meta & { character: Character | null }
  * `link` is false when the member has no character page (left the guild, or not fetched yet).
  */
 export type GuildEvent = {
-  kind: 'level' | 'achievement' | 'exalted' | 'boss' | 'joined' | 'left'
+  kind: 'level' | 'achievement' | 'reputation' | 'boss' | 'joined' | 'left' | 'item' | 'recipes' | 'pvprank' | 'hk' | 'pet' | 'weekly'
   t: number
   slug: string
   name: string
@@ -181,11 +181,27 @@ export type GuildEvent = {
   link: boolean
   level?: number
   achievement?: string
-  /** Faction name, for exalted. */
+  /** Faction name and the standing reached ("Revered", "Exalted"), for reputation. */
   faction?: string
+  standing?: string
   /** Boss name and dungeon, for boss. */
   boss?: string
   place?: string | null
+  /** New gear (rare or better), with what its tooltip needs. */
+  item?: Item
+  /** New recipes in a profession. */
+  profession?: string
+  recipes?: string[]
+  /** PvP rank reached, e.g. "Rank 3". */
+  rank?: string
+  /** Honorable kill milestone passed. */
+  kills?: number
+  /** Hunter pet tamed, and its family (or creature). */
+  pet?: string
+  family?: string | null
+  /** Weekly leaderboards won: the ISO week number and the boards' names. */
+  week?: number
+  boards?: string[]
   /** Set when this made the member first in the guild (src/server/firsts.ts): the first's label, e.g. "Level 40". */
   first?: string
 }

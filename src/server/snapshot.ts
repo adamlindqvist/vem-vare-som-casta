@@ -10,6 +10,7 @@ import { buildLeaderboards, weekBases } from './leaderboards'
 import { achievementEvents, buildFeed, feedSince, levelEvents, markFirsts, rosterEvents } from './events'
 import { firstsData, mergeFirsts, updateFirsts } from './firsts'
 import { buildCrafting } from './crafting'
+import { changeEvents, demoChangeEvents, weeklyWinnerEvents } from './changes'
 import type { Character, GuildFirst } from '../lib/types'
 
 /**
@@ -20,7 +21,8 @@ import type { Character, GuildFirst } from '../lib/types'
  * 3. Writes the JSON files the pages load: roster.json and character/<slug>.json for every member
  *    with saved data. Members not refreshed this run use their saved data (no API calls).
  * 4. Saves the 3D model viewer's files for characters whose look changed (src/server/modelviewer.ts).
- * 5. Writes events.json, the front page's feed of level-ups, achievements, joins and leaves (src/server/events.ts).
+ * 5. Writes events.json, the feed of level-ups, achievements, joins and leaves (src/server/events.ts), and of
+ *    new gear, recipes, reputation, bosses, PvP, pets and weekly leaderboard winners (src/server/changes.ts).
  * 6. Writes leaderboards.json from the game's statistics, all-time and this week (src/server/leaderboards.ts).
  * 7. Writes firsts.json, the guild's firsts (src/server/firsts.ts); new ones are marked in the feed.
  * 8. Writes crafting.json, who knows which recipes (src/server/crafting.ts). Recipes are left out of the character pages.
@@ -46,10 +48,11 @@ export async function writeSnapshot(outDir: string) {
     const demoPages = new Set(chars.map((c) => c.slug))
     const demoFirsts = firstsData(mergeFirsts(chars, {}, null).records, demoPages, Date.now() - 30 * 24 * 3600_000)
     write('firsts.json', demoFirsts)
-    writeFeed(write, chars, [], demoPages, demoFirsts.firsts)
     // Demo: pretend the week began with 90% of today's numbers.
     const bases = new Map(chars.map((c) => [c.slug, Object.fromEntries(Object.entries(c.counters ?? {}).map(([k, v]) => [k, Math.floor(v * 0.9)]))]))
-    write('leaderboards.json', buildLeaderboards(chars, bases))
+    const demoBoards = buildLeaderboards(chars, bases)
+    write('leaderboards.json', demoBoards)
+    writeFeed(write, chars, demoChangeEvents(chars, demoBoards), demoPages, demoFirsts.firsts)
     write('crafting.json', buildCrafting(chars))
     console.log(`[data] demo data for ${roster.members.length} members (demo mode: no Blizzard API key, or DEMO_MODE=true)`)
     return
@@ -122,10 +125,14 @@ export async function writeSnapshot(outDir: string) {
     pageSlugs,
   )
   write('firsts.json', firsts)
-  writeFeed(write, characters.map((c) => c.character), await rosterEvents(data.members), pageSlugs, firsts.firsts)
 
   const chars = characters.map((c) => c.character)
-  write('leaderboards.json', buildLeaderboards(chars, await weekBases(chars)))
+  const boards = buildLeaderboards(chars, await weekBases(chars))
+  write('leaderboards.json', boards)
+  // In this order: both save the change events.
+  const changes = await changeEvents(chars)
+  const weekly = await weeklyWinnerEvents(boards)
+  writeFeed(write, chars, [...(await rosterEvents(data.members)), ...changes, ...weekly], pageSlugs, firsts.firsts)
   write('crafting.json', buildCrafting(chars))
 
   // Talent tree layouts, one file per class. Pages without one list the talents instead.
@@ -140,11 +147,11 @@ export async function writeSnapshot(outDir: string) {
 function writeFeed(
   write: (path: string, data: unknown) => void,
   chars: Character[],
-  fromRoster: Parameters<typeof buildFeed>[0],
+  stored: Parameters<typeof buildFeed>[0],
   pages: Set<string>,
   firsts: GuildFirst[],
 ) {
   const since = feedSince()
-  const events = [...fromRoster, ...chars.flatMap((c) => [...levelEvents(c, since), ...achievementEvents(c, since)])]
+  const events = [...stored, ...chars.flatMap((c) => [...levelEvents(c, since), ...achievementEvents(c, since)])]
   write('events.json', { events: buildFeed(markFirsts(events, firsts, since), pages) })
 }

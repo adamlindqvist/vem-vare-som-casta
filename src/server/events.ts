@@ -3,8 +3,9 @@ import { levelUpTime } from './history'
 import type { Character, GuildEvent, GuildFirst, RosterMember } from '../lib/types'
 
 /**
- * The front page's feed. Level-ups and achievements are read from the character data on every run,
- * so they need no storage of their own. Joins and leaves are found by comparing the roster with the
+ * The front page's feed, and each character page's own. Level-ups and achievements are read from the character data
+ * on every run, so they need no storage of their own. Gear, recipes, reputation, bosses, PvP, pets and weekly
+ * leaderboard winners come from src/server/changes.ts. Joins and leaves are found by comparing the roster with the
  * one seen last run (`members:seen`); those events are kept under `events:roster`.
  */
 const SEEN_KEY = 'members:seen'
@@ -12,7 +13,8 @@ const ROSTER_EVENTS_KEY = 'events:roster'
 const DAY = 24 * 3600_000
 /** How far back the feed goes, and how many events it keeps. */
 const WINDOW = 30 * DAY
-const MAX_EVENTS = 60
+/** Enough for every member's own feed on their character page; the front page shows the newest. */
+const MAX_EVENTS = 500
 
 type Seen = Record<string, { name: string; surname: string | null; classId: number }>
 type Who = Pick<GuildEvent, 'slug' | 'name' | 'surname' | 'classId'>
@@ -67,30 +69,39 @@ export async function rosterEvents(members: RosterMember[], now = Date.now()): P
 }
 
 /**
- * Marks the feed's level-ups and profession achievements that made someone first in the guild, and adds
- * exalted and boss firsts, which have no event of their own. Other achievements aren't marked: in a small guild
- * nearly every one is a first, and the /firsts page lists them all. A level-up is marked when it's the same member,
- * level and day as a level first.
+ * Marks the feed's level-ups, profession achievements, bosses and exalted that made someone first in the guild.
+ * Other achievements aren't marked: in a small guild nearly every one is a first, and the /firsts page lists them all.
+ * A level-up is marked when it's the same member, level and day as a level first. Boss and exalted firsts from before
+ * the feed compared characters between runs (src/server/changes.ts) have no event, so they're added.
  */
 export function markFirsts(events: Omit<GuildEvent, 'link'>[], firsts: GuildFirst[], since: number): Omit<GuildEvent, 'link'>[] {
+  const used = new Set<GuildFirst>()
+  const mark = (e: Omit<GuildEvent, 'link'>, f: GuildFirst | undefined) => {
+    if (!f) return e
+    used.add(f)
+    return { ...e, first: f.label }
+  }
   const marked = events.map((e) => {
-    if (e.kind === 'achievement') {
-      const f = firsts.find((f) => f.group === 'profession' && f.slug === e.slug && f.t === e.t && f.label === e.achievement)
-      return f ? { ...e, first: f.label } : e
+    switch (e.kind) {
+      case 'achievement':
+        return mark(e, firsts.find((f) => f.group === 'profession' && f.slug === e.slug && f.t === e.t && f.label === e.achievement))
+      case 'level':
+        return mark(e, firsts.find((f) => f.group === 'level' && !f.before && f.slug === e.slug && f.label === `Level ${e.level}` && stockholmDay(f.t) === stockholmDay(e.t)))
+      case 'boss':
+        return mark(e, firsts.find((f) => f.group === 'boss' && f.slug === e.slug && f.label === e.boss))
+      case 'reputation':
+        return e.standing === 'Exalted' ? mark(e, firsts.find((f) => f.group === 'exalted' && f.slug === e.slug && f.label === e.faction)) : e
+      default:
+        return e
     }
-    if (e.kind === 'level') {
-      const f = firsts.find((f) => f.group === 'level' && !f.before && f.slug === e.slug && f.label === `Level ${e.level}` && stockholmDay(f.t) === stockholmDay(e.t))
-      return f ? { ...e, first: f.label } : e
-    }
-    return e
   })
   const base = (f: GuildFirst) => ({ t: f.t, slug: f.slug, name: f.name, surname: f.surname, classId: f.classId })
   const exalted = firsts
-    .filter((f) => f.group === 'exalted' && f.t >= since)
-    .map((f) => ({ kind: 'exalted' as const, ...base(f), faction: f.label, first: 'Exalted' }))
-  // Boss kills have no event of their own; only firsts with a known time are shown.
+    .filter((f) => f.group === 'exalted' && f.t >= since && !used.has(f))
+    .map((f) => ({ kind: 'reputation' as const, ...base(f), faction: f.label, standing: 'Exalted', first: 'Exalted' }))
+  // Only boss firsts with a known time are added.
   const bosses = firsts
-    .filter((f) => f.group === 'boss' && !f.before && f.t >= since)
+    .filter((f) => f.group === 'boss' && !f.before && f.t >= since && !used.has(f))
     .map((f) => ({ kind: 'boss' as const, ...base(f), boss: f.label, place: f.place ?? null, first: f.label }))
   return [...marked, ...exalted, ...bosses]
 }

@@ -39,7 +39,7 @@ export function ItemSlot({ slot, item }: { slot: string; item?: Item }) {
   )
 }
 
-function ItemTooltip({ item }: { item: Item }) {
+export function ItemTooltip({ item }: { item: Item }) {
   return (
     <>
       <div className="tooltip__name" style={{ color: qualityColor(item.quality) }}>
