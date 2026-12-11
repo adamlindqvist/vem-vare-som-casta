@@ -8,15 +8,20 @@ export type NewsPost = { slug: string; title: string; date: string; author: stri
  */
 const files = import.meta.glob('/content/news/*.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
-function parse(path: string, raw: string): NewsPost {
-  const slug = path.split('/').pop()!.replace(/\.md$/, '')
+/** Splits a Markdown file into its front matter (simple `key: value` lines between ---) and body. */
+export function splitFrontMatter(raw: string): { front: Record<string, string>; body: string } {
   const match = raw.match(/^---\s*\n([\s\S]*?)\n---\s*\n?([\s\S]*)$/)
   const front: Record<string, string> = {}
   for (const line of (match?.[1] ?? '').split('\n')) {
     const i = line.indexOf(':')
     if (i > 0) front[line.slice(0, i).trim()] = line.slice(i + 1).trim().replace(/^["']|["']$/g, '')
   }
-  const body = match?.[2] ?? raw
+  return { front, body: match?.[2] ?? raw }
+}
+
+function parse(path: string, raw: string): NewsPost {
+  const slug = path.split('/').pop()!.replace(/\.md$/, '')
+  const { front, body } = splitFrontMatter(raw)
   const firstPara = body.split(/\n\s*\n/).find((p) => p.trim() && !p.trim().startsWith('#')) ?? ''
   return {
     slug,

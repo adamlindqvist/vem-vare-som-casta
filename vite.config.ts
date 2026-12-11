@@ -30,6 +30,7 @@ export default defineConfig(({ mode }) => {
           { path: '/' },
           { path: '/roster' },
           { path: '/news' },
+          { path: '/nytt' },
           { path: '/leaderboards' },
           { path: '/firsts' },
           { path: '/crafting' },

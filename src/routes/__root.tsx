@@ -76,7 +76,7 @@ function Layout() {
             {guildConfig.name}, {guildConfig.faction} på WoW: Forever {guildConfig.region}
           </span>
           <span>
-            Karaktärsdata från Blizzards API.{' '}
+            <Link to="/nytt">Nytt på sajten</Link> · Karaktärsdata från Blizzards API.{' '}
             {guildConfig.discordInvite && <a href={guildConfig.discordInvite}>Gå med i vår Discord</a>}
           </span>
         </div>

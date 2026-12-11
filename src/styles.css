@@ -150,7 +150,7 @@ p { margin: 0; }
 .news-item time { color: var(--muted); font-size: 0.9rem; }
 .news-item p { margin-top: 0.35rem; max-width: 62ch; }
 
-.home-main { display: grid; gap: 2.5rem; align-content: start; }
+.home-main, .home-side { display: grid; gap: 2.5rem; align-content: start; }
 
 .feed { list-style: none; padding: 0; margin: 0 0 0.75rem; }
 .feed li {
@@ -414,6 +414,15 @@ p { margin: 0; }
 .register-help code { color: var(--gold); }
 .register-help__file { font-size: 0.85rem; word-break: break-all; }
 .register-help__json { margin: 0; padding: 0.7rem 0.8rem; background: #05070a; border: 1px solid var(--line); border-radius: var(--radius-s); font-size: 0.82rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+
+/* ---------- Nytt på sajten ---------- */
+.changelog { list-style: none; padding: 0; margin: 0; max-width: 72ch; }
+.changelog__item { display: grid; grid-template-columns: 8.5rem 1fr; gap: 0.25rem 1.5rem; padding-block: 1.1rem; border-bottom: 1px solid var(--line); }
+.changelog__item:first-child { border-top: 1px solid var(--line); }
+.changelog__item time { color: var(--muted); font-size: 0.9rem; padding-top: 0.15rem; }
+.changelog__text p { margin-top: 0.35rem; }
+.changelog__link { display: inline-block; margin-top: 0.4rem; font-size: 0.95rem; }
+@media (max-width: 600px) { .changelog__item { grid-template-columns: 1fr; } }
 
 /* ---------- News ---------- */
 .prose { max-width: 68ch; }

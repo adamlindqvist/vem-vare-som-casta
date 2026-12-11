@@ -6,6 +6,7 @@ import { GuildFeed } from '../components/GuildFeed'
 import { loadEvents, loadRoster } from '../lib/data'
 import { guildConfig } from '../guild.config'
 import { newsPosts } from '../lib/news'
+import { changelog } from '../lib/changelog'
 import { errorMessage, formatDate } from '../lib/format'
 import { CLASSES, classColor, classIcon } from '../lib/wow'
 
@@ -70,6 +71,28 @@ function News() {
   )
 }
 
+/** Teaser of the three newest "Nytt på sajten" entries. */
+function WhatsNew() {
+  if (changelog.length === 0) return null
+  return (
+    <section>
+      <div className="section-head">
+        <h2>Nytt på sajten</h2>
+        <Link to="/nytt">Visa allt nytt</Link>
+      </div>
+      <ul className="news-list">
+        {changelog.slice(0, 3).map((e) => (
+          <li className="news-item" key={e.slug}>
+            <time dateTime={e.date}>{formatDate(Date.parse(e.date))}</time>
+            <h3>{e.link ? <Link to={e.link as never}>{e.title}</Link> : e.title}</h3>
+            <p>{e.excerpt}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function Home() {
   const data = Route.useLoaderData()
   const { members, guild } = data
@@ -90,30 +113,33 @@ function Home() {
           <GuildFeed events={data.events} members={members} builtAt={data.builtAt} />
           <News />
         </div>
-        <section>
-          <div className="section-head">
-            <h2>Våra klasser</h2>
-            <Link to="/roster">Roster</Link>
-          </div>
-          <p className="summary-line">
-            {members.length} medlemmar{atCap > 0 && `, ${atCap} på level 60`}.
-          </p>
-          <div className="composition" role="img" aria-label="Medlemmar per klass">
-            {counts.map((c) => (
-              <span key={c.id} style={{ width: `${(c.n / members.length) * 100}%`, background: classColor(c.id) }} />
-            ))}
-          </div>
-          <ul className="composition-legend">
-            {counts.map((c) => (
-              <li key={c.id}>
-                {classIcon(c.id) && <img src={classIcon(c.id)!} alt="" />}
-                <span style={{ color: classColor(c.id) }}>{CLASSES[c.id]?.name ?? 'Övrigt'}</span>
-                <b>{c.n}</b>
-              </li>
-            ))}
-          </ul>
-          {!data.demo && <UpdatedAt fetchedAt={data.fetchedAt} />}
-        </section>
+        <div className="home-side">
+          <section>
+            <div className="section-head">
+              <h2>Våra klasser</h2>
+              <Link to="/roster">Roster</Link>
+            </div>
+            <p className="summary-line">
+              {members.length} medlemmar{atCap > 0 && `, ${atCap} på level 60`}.
+            </p>
+            <div className="composition" role="img" aria-label="Medlemmar per klass">
+              {counts.map((c) => (
+                <span key={c.id} style={{ width: `${(c.n / members.length) * 100}%`, background: classColor(c.id) }} />
+              ))}
+            </div>
+            <ul className="composition-legend">
+              {counts.map((c) => (
+                <li key={c.id}>
+                  {classIcon(c.id) && <img src={classIcon(c.id)!} alt="" />}
+                  <span style={{ color: classColor(c.id) }}>{CLASSES[c.id]?.name ?? 'Övrigt'}</span>
+                  <b>{c.n}</b>
+                </li>
+              ))}
+            </ul>
+            {!data.demo && <UpdatedAt fetchedAt={data.fetchedAt} />}
+          </section>
+          <WhatsNew />
+        </div>
       </div>
     </main>
   )
