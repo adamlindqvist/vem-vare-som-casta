@@ -96,6 +96,24 @@ function Recipes({ e }: { e: GuildEvent }) {
   )
 }
 
+/** [once, several times] for each kind of death; {n} is the count. */
+const DEATHS: Record<string, [string, string]> = {
+  drowned: ['drunknade', 'drunknade {n} gånger'],
+  fell: ['föll ihjäl', 'föll ihjäl {n} gånger'],
+  fatigue: ['simmade för långt ut och dog av utmattning', 'simmade för långt ut och dog av utmattning {n} gånger'],
+  fire: ['brann upp', 'brann upp {n} gånger'],
+  lava: ['dog i lava', 'dog i lava {n} gånger'],
+  dungeon: ['dog i en dungeon', 'dog {n} gånger i dungeons'],
+  duel: ['förlorade en duell', 'förlorade {n} dueller'],
+  gank: ['blev dödad av Alliance ute i världen', 'blev dödad av Alliance {n} gånger ute i världen'],
+}
+
+function deathText(e: GuildEvent) {
+  const [once, many] = DEATHS[e.death ?? ''] ?? ['dog', 'dog {n} gånger']
+  const n = e.count ?? 1
+  return n === 1 ? once : many.replace('{n}', formatNumber(n))
+}
+
 function eventText(e: GuildEvent) {
   switch (e.kind) {
     case 'level':
@@ -149,6 +167,8 @@ function eventText(e: GuildEvent) {
           tämjde {e.family ? `en ny ${e.family}` : 'en ny pet'}, <b>{e.pet}</b>
         </>
       )
+    case 'death':
+      return deathText(e)
     case 'weekly':
       return (
         <>
@@ -179,7 +199,7 @@ function useNow(builtAt: number) {
 const weight = (c: Catch) => `${c.weight!.toLocaleString('en-GB')} lb`
 
 function eventKey(e: GuildEvent) {
-  const what = e.level ?? e.achievement ?? e.boss ?? e.faction ?? e.item?.id ?? e.profession ?? e.rank ?? e.kills ?? e.pet ?? e.week ?? ''
+  const what = e.level ?? e.achievement ?? e.boss ?? e.faction ?? e.item?.id ?? e.profession ?? e.rank ?? e.kills ?? e.pet ?? e.week ?? e.death ?? ''
   return `${e.kind}-${e.slug}-${e.t}-${what}`
 }
 

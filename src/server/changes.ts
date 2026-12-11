@@ -24,6 +24,8 @@ type State = {
   hk?: number | null
   /** "name|creature" of every pet seen. */
   pets?: string[]
+  /** The death statistics in DEATH_STATS, and battleground deaths summed (key "bg"). */
+  deaths?: Record<string, number>
 }
 
 const STATE_PREFIX = 'feedstate:'
@@ -34,6 +36,15 @@ const MAX_ITEMS = 400
 const NOTABLE = new Set(['RARE', 'EPIC', 'LEGENDARY', 'ARTIFACT'])
 /** Reputation tiers worth a line: Revered and Exalted. Honored comes too easily. */
 const REP_TIERS: Record<number, string> = { 6: 'Revered', 7: 'Exalted' }
+/**
+ * Deaths worth a line of their own, by statistic id (/achievements/statistics). Blizzard leaves out statistics
+ * that are 0, so a missing one counts as 0. Fatigue, fire and lava had no value in the guild when this was written;
+ * their ids are the game's usual ones. "gank" is deaths from the opposite faction (318) minus battleground deaths.
+ */
+export const DEATH_STATS: Record<string, number> = { drowned: 112, fatigue: 113, fell: 114, fire: 115, lava: 116, dungeon: 918, duel: 320 }
+const BG_DEATHS = [56, 59, 64182]
+const FACTION_DEATHS = 318
+
 export const HK_MILESTONES = [100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000]
 
 const who = (c: Character) => ({ slug: c.slug, name: c.name, surname: c.surname, classId: c.classId })
@@ -53,7 +64,17 @@ export function stateOf(c: Character, prevItems: number[] = []): State {
     s.hk = c.pvp.honorableKills
   }
   if (c.pets) s.pets = c.pets.map(petKey)
+  if (c.counters) s.deaths = deathCounts(c.counters)
   return s
+}
+
+function deathCounts(counters: Record<string, number>): Record<string, number> {
+  const n = (id: number) => counters[id] ?? 0
+  return {
+    ...Object.fromEntries(Object.entries(DEATH_STATS).map(([k, id]) => [k, n(id)])),
+    faction: n(FACTION_DEATHS),
+    bg: BG_DEATHS.reduce((sum, id) => sum + n(id), 0),
+  }
 }
 
 /** The events between what was saved (`prev`) and the character now. */
@@ -109,6 +130,18 @@ export function diffCharacter(prev: State, c: Character, now: number): Event[] {
     const hk = c.pvp.honorableKills
     const milestone = HK_MILESTONES.filter((m) => prev.hk! < m && hk >= m).pop()
     if (milestone) out.push({ kind: 'hk', ...base, kills: milestone })
+  }
+
+  if (prev.deaths && c.counters) {
+    const now = deathCounts(c.counters)
+    const was = (k: string) => prev.deaths![k] ?? now[k]
+    for (const k of Object.keys(DEATH_STATS)) {
+      const count = now[k] - was(k)
+      if (count > 0) out.push({ kind: 'death', ...base, death: k, count })
+    }
+    // Killed by Alliance outside battlegrounds: the faction count includes battleground deaths.
+    const ganked = now.faction - was('faction') - (now.bg - was('bg'))
+    if (ganked > 0) out.push({ kind: 'death', ...base, death: 'gank', count: ganked })
   }
 
   if (prev.pets && c.pets) {
@@ -181,7 +214,7 @@ export async function weeklyWinnerEvents(boards: LeaderboardsData, now = Date.no
 
 /**
  * Demo data has no earlier run, so it pretends each character got a little of everything in the last days:
- * its best item, its last recipes, its highest reputation, a boss, honorable kills and its last pet.
+ * its best item, its last recipes, its highest reputation, a boss, honorable kills, its last pet and a death.
  */
 export function demoChangeEvents(chars: Character[], boards: LeaderboardsData, now = Date.now()): Event[] {
   const out: Event[] = []
@@ -198,6 +231,10 @@ export function demoChangeEvents(chars: Character[], boards: LeaderboardsData, n
       pvpRank: null,
       hk: c.pvp?.honorableKills != null ? Math.max(0, c.pvp.honorableKills - 400) : null,
       pets: (c.pets ?? []).slice(0, -1).map(petKey),
+      // One death of a different kind for each member.
+      deaths: c.counters
+        ? Object.fromEntries(Object.entries(deathCounts(c.counters)).map(([k, v], i) => [k, i === n % 8 ? v - 1 - (n % 3) : v]))
+        : undefined,
     }
     out.push(...diffCharacter(prev, { ...c, bossKills: c.bossKills?.map((b) => ({ ...b, last: null })) }, now - (n + 1) * 7 * 3600_000))
   })

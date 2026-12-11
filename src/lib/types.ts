@@ -172,7 +172,7 @@ export type CharacterData = Meta & { character: Character | null }
  * `link` is false when the member has no character page (left the guild, or not fetched yet).
  */
 export type GuildEvent = {
-  kind: 'level' | 'achievement' | 'reputation' | 'boss' | 'joined' | 'left' | 'item' | 'recipes' | 'pvprank' | 'hk' | 'pet' | 'weekly'
+  kind: 'level' | 'achievement' | 'reputation' | 'boss' | 'joined' | 'left' | 'item' | 'recipes' | 'pvprank' | 'hk' | 'pet' | 'weekly' | 'death'
   t: number
   slug: string
   name: string
@@ -199,6 +199,9 @@ export type GuildEvent = {
   /** Hunter pet tamed, and its family (or creature). */
   pet?: string
   family?: string | null
+  /** How someone died since the last run (a key of DEATH_STATS in src/server/changes.ts, or "gank"), and how many times. */
+  death?: string
+  count?: number
   /** Weekly leaderboards won: the ISO week number and the boards' names. */
   week?: number
   boards?: string[]
