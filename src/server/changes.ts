@@ -3,7 +3,8 @@ import type { Character, GuildEvent, Item, LeaderboardsData } from '../lib/types
 
 /**
  * Feed events found by comparing each character with what the last data run saw: new gear, new recipes,
- * reputation, a dungeon's last boss killed for the first time, PvP rank and honorable kill milestones, and new hunter pets.
+ * reputation, a dungeon's last boss killed for the first time, PvP rank and honorable kill milestones, Alliance killed
+ * (and killed by Alliance) outside battlegrounds, new hunter pets and deaths.
  * Blizzard has no times for these, so an event gets the time of the run that saw it (exact for a boss killed once).
  *
  * What a character had is saved under `feedstate:{slug}`. A character seen for the first time, or a part of its
@@ -22,9 +23,11 @@ type State = {
   bosses?: Record<string, number>
   pvpRank?: string | null
   hk?: number | null
+  /** World Honorable Kills (WORLD_HK): Alliance killed outside battlegrounds. */
+  worldHk?: number
   /** "name|creature" of every pet seen. */
   pets?: string[]
-  /** The death statistics in DEATH_STATS, and battleground deaths summed (key "bg"). */
+  /** The death statistics in DEATH_STATS, deaths from the opposite faction (key "faction") and battleground deaths summed (key "bg"). */
   deaths?: Record<string, number>
 }
 
@@ -42,6 +45,11 @@ const REP_TIERS: Record<number, string> = { 6: 'Revered', 7: 'Exalted' }
  * their ids are the game's usual ones. "gank" is deaths from the opposite faction (318) minus battleground deaths.
  */
 export const DEATH_STATS: Record<string, number> = { drowned: 112, fatigue: 113, fell: 114, fire: 115, lava: 116, dungeon: 918, duel: 320 }
+/**
+ * World Honorable Kills: Alliance the member helped kill outside battlegrounds. On Forever, Total Honorable Kills (588)
+ * is this plus battleground kills (382) plus Darkspear Islands, so battlegrounds aren't in it.
+ */
+const WORLD_HK = 381
 const BG_DEATHS = [56, 59, 64182]
 const FACTION_DEATHS = 318
 
@@ -64,7 +72,10 @@ export function stateOf(c: Character, prevItems: number[] = []): State {
     s.hk = c.pvp.honorableKills
   }
   if (c.pets) s.pets = c.pets.map(petKey)
-  if (c.counters) s.deaths = deathCounts(c.counters)
+  if (c.counters) {
+    s.deaths = deathCounts(c.counters)
+    s.worldHk = c.counters[WORLD_HK] ?? 0
+  }
   return s
 }
 
@@ -139,9 +150,17 @@ export function diffCharacter(prev: State, c: Character, now: number): Event[] {
       const count = now[k] - was(k)
       if (count > 0) out.push({ kind: 'death', ...base, death: k, count })
     }
-    // Killed by Alliance outside battlegrounds: the faction count includes battleground deaths.
-    const ganked = now.faction - was('faction') - (now.bg - was('bg'))
-    if (ganked > 0) out.push({ kind: 'death', ...base, death: 'gank', count: ganked })
+  }
+
+  // Out in the world: Alliance killed, and killed by Alliance (the faction count includes battleground deaths).
+  // Both in the same run make one line.
+  if (c.counters) {
+    const kills = prev.worldHk != null ? (c.counters[WORLD_HK] ?? 0) - prev.worldHk : 0
+    const deaths = prev.deaths ? deathCounts(c.counters) : null
+    const was = (k: string) => prev.deaths![k] ?? deaths![k]
+    const ganked = deaths ? deaths.faction - was('faction') - (deaths.bg - was('bg')) : 0
+    if (kills > 0) out.push({ kind: 'worldkill', ...base, count: kills, ...(ganked > 0 && { died: ganked }) })
+    else if (ganked > 0) out.push({ kind: 'death', ...base, death: 'gank', count: ganked })
   }
 
   if (prev.pets && c.pets) {
@@ -214,7 +233,8 @@ export async function weeklyWinnerEvents(boards: LeaderboardsData, now = Date.no
 
 /**
  * Demo data has no earlier run, so it pretends each character got a little of everything in the last days:
- * its best item, its last recipes, its highest reputation, a boss, honorable kills, its last pet and a death.
+ * its best item, its last recipes, its highest reputation, a boss, honorable kills, its last pet, a death and,
+ * for every other member, Alliance killed out in the world.
  */
 export function demoChangeEvents(chars: Character[], boards: LeaderboardsData, now = Date.now()): Event[] {
   const out: Event[] = []
@@ -235,6 +255,7 @@ export function demoChangeEvents(chars: Character[], boards: LeaderboardsData, n
       deaths: c.counters
         ? Object.fromEntries(Object.entries(deathCounts(c.counters)).map(([k, v], i) => [k, i === n % 8 ? v - 1 - (n % 3) : v]))
         : undefined,
+      worldHk: c.counters && n % 2 === 0 ? Math.max(0, (c.counters[WORLD_HK] ?? 0) - 1 - (n % 3)) : undefined,
     }
     out.push(...diffCharacter(prev, { ...c, bossKills: c.bossKills?.map((b) => ({ ...b, last: null })) }, now - (n + 1) * 7 * 3600_000))
   })

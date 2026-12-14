@@ -169,6 +169,11 @@ function eventText(e: GuildEvent) {
       )
     case 'death':
       return deathText(e)
+    case 'worldkill': {
+      const kills = `var med och dödade ${e.count === 1 ? 'en' : formatNumber(e.count ?? 1)} Alliance`
+      const died = e.died ? ` och blev dödad ${e.died === 1 ? 'en gång' : `${formatNumber(e.died)} gånger`}` : ''
+      return `${kills}${died} ute i världen`
+    }
     case 'weekly':
       return (
         <>
