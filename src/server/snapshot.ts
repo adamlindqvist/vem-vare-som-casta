@@ -12,7 +12,7 @@ import { firstsData, mergeFirsts, updateFirsts } from './firsts'
 import { buildCrafting } from './crafting'
 import { demoRecipes, resolveRecipes } from './recipes'
 import { changeEvents, demoChangeEvents, weeklyWinnerEvents } from './changes'
-import type { Character, GuildFirst } from '../lib/types'
+import type { Character, CraftingData, GuildEvent, GuildFirst } from '../lib/types'
 
 /**
  * Run by `npm run fetch-data` (scripts/fetch-data.mjs) before each build, hourly in the deploy workflow.
@@ -56,10 +56,10 @@ export async function writeSnapshot(outDir: string) {
     const bases = new Map(chars.map((c) => [c.slug, Object.fromEntries(Object.entries(c.counters ?? {}).map(([k, v]) => [k, Math.floor(v * 0.9)]))]))
     const demoBoards = buildLeaderboards(chars, bases)
     write('leaderboards.json', demoBoards)
-    writeFeed(write, chars, demoChangeEvents(chars, demoBoards), demoPages, demoFirsts.firsts)
     const demoCrafting = buildCrafting(chars)
     for (const [file, details] of demoRecipes(demoCrafting)) write(`recipes/${file}.json`, details)
     write('crafting.json', demoCrafting)
+    writeFeed(write, chars, demoChangeEvents(chars, demoBoards), demoPages, demoFirsts.firsts, demoCrafting)
     console.log(`[data] demo data for ${roster.members.length} members (demo mode: no Blizzard API key, or DEMO_MODE=true)`)
     return
   }
@@ -138,8 +138,7 @@ export async function writeSnapshot(outDir: string) {
   // In this order: both save the change events.
   const changes = await changeEvents(chars)
   const weekly = await weeklyWinnerEvents(boards)
-  writeFeed(write, chars, [...(await rosterEvents(data.members)), ...changes, ...weekly], pageSlugs, firsts.firsts)
-  // Recipe details first: they add each recipe's icon to crafting.json.
+  // Recipe details first: they add each recipe's icon to crafting.json and the feed.
   const crafting = buildCrafting(chars)
   const recipeFiles = await resolveRecipes(crafting).catch((e) => {
     console.warn(`[recipes] ${(e as Error).message}`)
@@ -147,6 +146,7 @@ export async function writeSnapshot(outDir: string) {
   })
   for (const [file, details] of recipeFiles) write(`recipes/${file}.json`, details)
   write('crafting.json', crafting)
+  writeFeed(write, chars, [...(await rosterEvents(data.members)), ...changes, ...weekly], pageSlugs, firsts.firsts, crafting)
 
   // Talent tree layouts, one file per class. Pages without one list the talents instead.
   const layouts = await resolveTalentLayouts(classIds)
@@ -163,8 +163,20 @@ function writeFeed(
   stored: Parameters<typeof buildFeed>[0],
   pages: Set<string>,
   firsts: GuildFirst[],
+  crafting: CraftingData,
 ) {
   const since = feedSince()
   const events = [...stored, ...chars.flatMap((c) => [...levelEvents(c, since), ...achievementEvents(c, since)])]
-  write('events.json', { events: buildFeed(markFirsts(events, firsts, since), pages) })
+  write('events.json', { events: withRecipeRefs(buildFeed(markFirsts(events, firsts, since), pages), crafting) })
+}
+
+/**
+ * Recipe events keep names only, so each name is matched to its id and icon in the same profession
+ * for the tooltips in the feed. A recipe nobody knows any more (they left) gets null and shows as text.
+ */
+function withRecipeRefs(events: GuildEvent[], crafting: CraftingData): GuildEvent[] {
+  const byName = new Map(crafting.recipes.map((r) => [`${r.profession}:${r.name}`, { id: r.id, icon: r.icon ?? null }]))
+  return events.map((e) =>
+    e.kind === 'recipes' && e.recipes ? { ...e, recipeRefs: e.recipes.map((n) => byName.get(`${e.profession}:${n}`) ?? null) } : e,
+  )
 }

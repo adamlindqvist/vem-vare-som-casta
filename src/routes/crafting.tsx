@@ -1,12 +1,11 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useEffect, useMemo, useState } from 'react'
-import { ItemTooltip } from '../components/ItemSlot'
-import { FloatingTooltip, useTooltip } from '../components/Tooltip'
+import { useEffect, useMemo } from 'react'
+import { RecipeName } from '../components/RecipeTooltip'
 import { UpdatedAt } from '../components/UpdatedAt'
 import { loadCrafting, loadRecipeDetails } from '../lib/data'
 import { fullName } from '../lib/format'
-import { classColor, classIcon, iconUrl } from '../lib/wow'
-import type { CraftingData, CraftingMember, RecipeDetail } from '../lib/types'
+import { classColor, classIcon } from '../lib/wow'
+import type { CraftingMember } from '../lib/types'
 
 type Search = { q?: string; p?: string }
 
@@ -26,87 +25,6 @@ function Who({ m }: { m: CraftingMember }) {
       {classIcon(m.classId) && <img src={classIcon(m.classId)!} alt="" loading="lazy" />}
       {fullName(m.name, m.surname)}
     </Link>
-  )
-}
-
-type CraftingRecipe = CraftingData['recipes'][number]
-const QUESTION = iconUrl('inv_misc_questionmark')
-
-/** The recipe's icon and name; hover, focus or tap shows what it makes and its reagents. */
-function RecipeName({ recipe }: { recipe: CraftingRecipe }) {
-  const tip = useTooltip<HTMLButtonElement>()
-  return (
-    <>
-      <button ref={tip.ref} type="button" className="recipe-name" {...tip.props}>
-        <img src={recipe.icon ?? QUESTION} alt="" loading="lazy" onError={(e) => (e.currentTarget.src = QUESTION)} />
-        {recipe.name}
-      </button>
-      {tip.open && (
-        <FloatingTooltip anchor={tip.ref} id={tip.id}>
-          <RecipeTooltip recipe={recipe} />
-        </FloatingTooltip>
-      )}
-    </>
-  )
-}
-
-type Loaded = { state: 'loading' } | { state: 'done'; detail: RecipeDetail | null } | { state: 'failed' }
-
-function RecipeTooltip({ recipe }: { recipe: CraftingRecipe }) {
-  const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' })
-  useEffect(() => {
-    let live = true
-    loadRecipeDetails(recipe.profession).then(
-      (all) => live && setLoaded({ state: 'done', detail: all?.[recipe.id] ?? null }),
-      () => live && setLoaded({ state: 'failed' }),
-    )
-    return () => {
-      live = false
-    }
-  }, [recipe.profession, recipe.id])
-
-  if (loaded.state !== 'done' || !loaded.detail) {
-    return (
-      <>
-        <div className="tooltip__name">{recipe.name}</div>
-        <div className="tooltip__grey tooltip__gap">
-          {loaded.state === 'loading'
-            ? 'Laddar…'
-            : loaded.state === 'failed'
-              ? 'Kunde inte ladda receptet. Försök igen om en stund.'
-              : 'Inga detaljer om receptet än. De hämtas vid en kommande datakörning.'}
-        </div>
-      </>
-    )
-  }
-
-  const d = loaded.detail
-  return (
-    <>
-      {d.crafted ? (
-        <ItemTooltip item={d.crafted} />
-      ) : (
-        <>
-          <div className="tooltip__name">{recipe.name}</div>
-          {d.description && <div className="tooltip__gold">{d.description}</div>}
-        </>
-      )}
-      {d.crafted && d.quantity && d.quantity !== '1' && <div className="tooltip__grey tooltip__gap">Makes {d.quantity}</div>}
-      {d.reagents.length > 0 && (
-        <div className="tooltip__gap">
-          <div className="tooltip__gold">Reagents:</div>
-          <ul className="tooltip__reagents">
-            {d.reagents.map((r) => (
-              <li key={r.id}>
-                <img src={r.icon ?? QUESTION} alt="" />
-                {r.quantity > 1 && <span className="tooltip__count">{r.quantity}×</span>}
-                {r.name}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </>
   )
 }
 

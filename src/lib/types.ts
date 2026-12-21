@@ -194,6 +194,8 @@ export type GuildEvent = {
   /** New recipes in a profession. */
   profession?: string
   recipes?: string[]
+  /** The same recipes with id and icon, added when events.json is written (from crafting.json); null where no match. */
+  recipeRefs?: ({ id: number; icon: string | null } | null)[]
   /** PvP rank reached, e.g. "Rank 3". */
   rank?: string
   /** Honorable kill milestone passed. */

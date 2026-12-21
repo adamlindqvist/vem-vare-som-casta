@@ -532,3 +532,4 @@ p { margin: 0; }
 }
 .feed__item img { display: inline-block; width: 18px; height: 18px; margin-right: 0.3rem; border-radius: 2px; border: 1px solid #000; vertical-align: -3px; }
 .feed__item:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; }
+.feed__recipe { color: var(--text); }

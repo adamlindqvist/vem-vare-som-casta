@@ -1,10 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { catchTime, catches, findMember, recordCatches, today, weekOf, weeklyWinners, type Catch } from '../lib/fishing'
 import { dayAgo, formatDate, formatDateTime, formatNumber, fullName, stockholmTime } from '../lib/format'
 import { classColor, classIcon, iconUrl, qualityColor } from '../lib/wow'
 import { FloatingTooltip, useTooltip } from './Tooltip'
 import { ItemTooltip } from './ItemSlot'
+import { RecipeName } from './RecipeTooltip'
 import type { GuildEvent, Item, RosterMember } from '../lib/types'
 
 /**
@@ -81,17 +82,41 @@ function list(names: string[], max = 3) {
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} och ${parts[parts.length - 1]}` : parts[0]
 }
 
+/** "A, B och C" from elements; past `max`, "A, B och 3 till". */
+function nodeList(nodes: React.ReactNode[], max = 3) {
+  const shown = nodes.length > max ? nodes.slice(0, max - 1) : nodes
+  const rest = nodes.length - shown.length
+  const parts = rest ? [...shown, `${rest} till`] : shown
+  return parts.map((p, i) => (
+    <Fragment key={i}>
+      {i > 0 && (i === parts.length - 1 ? ' och ' : ', ')}
+      {p}
+    </Fragment>
+  ))
+}
+
+/** Each recipe with its icon and tooltip; plain text when it couldn't be matched to a recipe. */
 function Recipes({ e }: { e: GuildEvent }) {
   const names = e.recipes ?? []
+  const profession = e.profession ?? ''
+  const nodes = names.map((name, i) => {
+    const ref = e.recipeRefs?.[i]
+    return ref ? <RecipeName key={i} recipe={{ id: ref.id, name, profession, icon: ref.icon }} className="feed__item feed__recipe" /> : name
+  })
+  const prof = (
+    <Link to="/crafting" search={{ p: e.profession }}>
+      {e.profession}
+    </Link>
+  )
   if (names.length === 1)
     return (
       <>
-        lärde sig <Link to="/crafting" search={{ q: names[0] }} className="feed__achievement">{names[0]}</Link> ({e.profession})
+        lärde sig {nodes[0]} ({prof})
       </>
     )
   return (
     <>
-      lärde sig {names.length} nya recept i <Link to="/crafting" search={{ p: e.profession }}>{e.profession}</Link>: {list(names)}
+      lärde sig {names.length} nya recept i {prof}: {nodeList(nodes)}
     </>
   )
 }
