@@ -1,5 +1,6 @@
 import { createIsomorphicFn } from '@tanstack/react-start'
-import type { CharacterData, ClassTalents, CraftingData, EventsData, FirstsData, LeaderboardsData, RosterData } from './types'
+import { professionFile } from './wow'
+import type { CharacterData, ClassTalents, CraftingData, RecipeDetails, EventsData, FirstsData, LeaderboardsData, RosterData } from './types'
 
 /**
  * The pages read the JSON files that `npm run fetch-data` writes to public/data/.
@@ -64,4 +65,23 @@ export async function loadFirsts(): Promise<FirstsData | null> {
 /** Who knows which recipes (src/server/crafting.ts), or null before the first data run that wrote it. */
 export async function loadCrafting(): Promise<CraftingData | null> {
   return loadJson('crafting.json')
+}
+
+const recipeCache = new Map<string, Promise<RecipeDetails | null>>()
+
+/**
+ * One profession's recipe details (reagents, crafted item) for the tooltips on /crafting, loaded once per visit.
+ * Null when the file isn't there yet; a failed load is tried again next time.
+ */
+export function loadRecipeDetails(profession: string): Promise<RecipeDetails | null> {
+  const file = professionFile(profession)
+  let p = recipeCache.get(file)
+  if (!p) {
+    p = loadJson(`recipes/${file}.json`).catch((e: unknown) => {
+      recipeCache.delete(file)
+      throw e
+    }) as Promise<RecipeDetails | null>
+    recipeCache.set(file, p)
+  }
+  return p
 }

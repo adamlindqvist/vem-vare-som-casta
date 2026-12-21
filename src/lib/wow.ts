@@ -62,3 +62,10 @@ export const EMPTY_SLOT_ICON: Record<string, string> = {
   FINGER_1: 'inv_jewelry_ring_01', FINGER_2: 'inv_jewelry_ring_01', TRINKET_1: 'inv_misc_gem_01',
   TRINKET_2: 'inv_misc_gem_01', MAIN_HAND: 'inv_sword_01', OFF_HAND: 'inv_shield_01', RANGED: 'inv_weapon_bow_01',
 }
+
+/** File name for a profession's recipe details (public/data/recipes/<file>.json): "First Aid" → "first-aid". */
+export const professionFile = (profession: string) =>
+  profession
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || 'other'

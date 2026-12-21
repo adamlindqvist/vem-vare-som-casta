@@ -29,7 +29,7 @@ const SUBREQUEST_BUDGET = 44
  * Item media isn't always in the Forever namespace yet, so fall back to Classic Era, then retail.
  * Icons are saved for 30 days. On a cold cache, icons beyond the request budget are fetched next run.
  */
-async function resolveIcons(ids: number[], budget: { left: number }, writes: Writes) {
+export async function resolveIcons(ids: number[], budget: { left: number }, writes: Writes) {
   const keys = ids.map((id) => `icon:${id}`)
   const saved = await getMany(keys)
   budget.left--
@@ -119,48 +119,56 @@ async function resolvePets(pets: RawPet[], budget: { left: number }, writes: Wri
 
 function normalizeEquipment(raw: any, icons: Map<number, string | null>): Item[] {
   const items: any[] = raw?.equipped_items ?? []
-  return items.map((it): Item => {
-      const slot = it.slot?.type ?? 'UNKNOWN'
-      const id = it.item?.id ?? it.id ?? 0
-      const set = it.set
-      return {
-        slot,
-        slotName: text(it.slot) ?? SLOT_NAMES[slot] ?? slot,
-        id,
-        name: text(it) ?? 'Okänt item',
-        quality: it.quality?.type ?? 'COMMON',
-        itemLevel: it.level?.value ?? null,
-        icon: icons.get(id) ?? null,
-        binding: text(it.binding),
-        unique: typeof it.limit_category === 'string' ? it.limit_category : typeof it.unique_equipped === 'string' ? it.unique_equipped : null,
-        inventoryType: text(it.inventory_type),
-        // Rings, necks, trinkets, cloaks etc. come back as "Miscellaneous"/"Cloth" with is_subclass_hidden; the game hides it.
-        subclass: it.is_subclass_hidden ? null : text(it.item_subclass),
-        armor: display(it.armor),
-        weapon: it.weapon
-          ? { damage: display(it.weapon.damage), speed: display(it.weapon.attack_speed), dps: display(it.weapon.dps) }
-          : null,
-        stats: (it.stats ?? [])
-          .map((s: any): ColoredText | null => {
-            const t = display(s)
-            return t ? { text: t, color: rgba(s.display?.color) } : null
-          })
-          .filter(Boolean) as ColoredText[],
-        enchantments: (it.enchantments ?? []).map(display).filter(Boolean) as string[],
-        spells: (it.spells ?? []).map((s: any) => s.description).filter(Boolean),
-        set: set
-          ? {
-              name: text(set.item_set) ?? display(set) ?? 'Item set',
-              items: (set.items ?? []).map((x: any) => ({ name: text(x.item) ?? '', equipped: !!x.is_equipped })),
-              effects: (set.effects ?? []).map((e: any) => ({ text: display(e) ?? '', active: !!e.is_active })),
-            }
-          : null,
-        requiredLevel: display(it.requirements?.level),
-        durability: display(it.durability),
-        description: typeof it.description === 'string' ? it.description : null,
-        startsQuest: display(it.item_starts_quest),
-      }
-  })
+  return items.map((it) => normalizeItem(it, icons.get(it.item?.id ?? it.id ?? 0) ?? null))
+}
+
+/**
+ * One item for the game-style tooltip: an equipped item, or an item's preview_item from /data/wow/item/{id}
+ * (no slot; "Non-equippable" is left out, like the game).
+ */
+export function normalizeItem(it: any, icon: string | null): Item {
+  const slot = it.slot?.type ?? 'UNKNOWN'
+  const id = it.item?.id ?? it.id ?? 0
+  const set = it.set
+  const inventory = it.inventory_type?.type === 'NON_EQUIP' ? null : text(it.inventory_type)
+  return {
+    slot,
+    slotName: text(it.slot) ?? SLOT_NAMES[slot] ?? slot,
+    id,
+    name: text(it) ?? 'Okänt item',
+    quality: it.quality?.type ?? 'COMMON',
+    itemLevel: it.level?.value ?? null,
+    icon,
+    binding: text(it.binding),
+    unique: typeof it.limit_category === 'string' ? it.limit_category : typeof it.unique_equipped === 'string' ? it.unique_equipped : null,
+    inventoryType: inventory,
+    // Rings, necks, trinkets, cloaks etc. come back as "Miscellaneous"/"Cloth" with is_subclass_hidden; the game hides it.
+    subclass: it.is_subclass_hidden ? null : text(it.item_subclass),
+    armor: display(it.armor),
+    weapon: it.weapon
+      ? { damage: display(it.weapon.damage), speed: display(it.weapon.attack_speed), dps: display(it.weapon.dps) }
+      : null,
+    stats: (it.stats ?? [])
+      .map((s: any): ColoredText | null => {
+        const t = display(s)
+        return t ? { text: t, color: rgba(s.display?.color) } : null
+      })
+      .filter(Boolean) as ColoredText[],
+    enchantments: (it.enchantments ?? []).map(display).filter(Boolean) as string[],
+    spells: (it.spells ?? []).map((s: any) => s.description).filter(Boolean),
+    set: set
+      ? {
+          name: text(set.item_set) ?? display(set) ?? 'Item set',
+          items: (set.items ?? []).map((x: any) => ({ name: text(x.item) ?? '', equipped: !!x.is_equipped })),
+          effects: (set.effects ?? []).map((e: any) => ({ text: display(e) ?? '', active: !!e.is_active })),
+        }
+      : null,
+    requiredLevel: display(it.requirements?.level),
+    ...(display(it.requirements?.skill) && { requiredSkill: display(it.requirements?.skill) }),
+    durability: display(it.durability),
+    description: typeof it.description === 'string' ? it.description : null,
+    startsQuest: display(it.item_starts_quest),
+  }
 }
 
 const pct = (v: number | null) => (v == null ? null : `${v.toFixed(2)}%`)

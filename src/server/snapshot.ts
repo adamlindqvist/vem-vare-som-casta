@@ -10,6 +10,7 @@ import { buildLeaderboards, weekBases } from './leaderboards'
 import { achievementEvents, buildFeed, feedSince, levelEvents, markFirsts, rosterEvents } from './events'
 import { firstsData, mergeFirsts, updateFirsts } from './firsts'
 import { buildCrafting } from './crafting'
+import { demoRecipes, resolveRecipes } from './recipes'
 import { changeEvents, demoChangeEvents, weeklyWinnerEvents } from './changes'
 import type { Character, GuildFirst } from '../lib/types'
 
@@ -26,6 +27,8 @@ import type { Character, GuildFirst } from '../lib/types'
  * 6. Writes leaderboards.json from the game's statistics, all-time and this week (src/server/leaderboards.ts).
  * 7. Writes firsts.json, the guild's firsts (src/server/firsts.ts); new ones are marked in the feed.
  * 8. Writes crafting.json, who knows which recipes (src/server/crafting.ts). Recipes are left out of the character pages.
+ * 9. Writes recipes/<profession>.json, each recipe's reagents and crafted item for the tooltips on /crafting
+ *    (src/server/recipes.ts). Loaded only when a visitor hovers a recipe.
  */
 const withoutRecipes = (c: Character): Character => ({ ...c, professions: c.professions?.map(({ recipes: _, ...p }) => p) ?? null })
 const checkedKey = (slug: string) => `checked:${slug}`
@@ -34,6 +37,7 @@ export async function writeSnapshot(outDir: string) {
   rmSync(outDir, { recursive: true, force: true })
   mkdirSync(join(outDir, 'character'), { recursive: true })
   mkdirSync(join(outDir, 'talents'), { recursive: true })
+  mkdirSync(join(outDir, 'recipes'), { recursive: true })
   const write = (path: string, data: unknown) => writeFileSync(join(outDir, path), JSON.stringify(data))
 
   if (serverConfig.demo) {
@@ -53,7 +57,9 @@ export async function writeSnapshot(outDir: string) {
     const demoBoards = buildLeaderboards(chars, bases)
     write('leaderboards.json', demoBoards)
     writeFeed(write, chars, demoChangeEvents(chars, demoBoards), demoPages, demoFirsts.firsts)
-    write('crafting.json', buildCrafting(chars))
+    const demoCrafting = buildCrafting(chars)
+    for (const [file, details] of demoRecipes(demoCrafting)) write(`recipes/${file}.json`, details)
+    write('crafting.json', demoCrafting)
     console.log(`[data] demo data for ${roster.members.length} members (demo mode: no Blizzard API key, or DEMO_MODE=true)`)
     return
   }
@@ -133,7 +139,14 @@ export async function writeSnapshot(outDir: string) {
   const changes = await changeEvents(chars)
   const weekly = await weeklyWinnerEvents(boards)
   writeFeed(write, chars, [...(await rosterEvents(data.members)), ...changes, ...weekly], pageSlugs, firsts.firsts)
-  write('crafting.json', buildCrafting(chars))
+  // Recipe details first: they add each recipe's icon to crafting.json.
+  const crafting = buildCrafting(chars)
+  const recipeFiles = await resolveRecipes(crafting).catch((e) => {
+    console.warn(`[recipes] ${(e as Error).message}`)
+    return new Map()
+  })
+  for (const [file, details] of recipeFiles) write(`recipes/${file}.json`, details)
+  write('crafting.json', crafting)
 
   // Talent tree layouts, one file per class. Pages without one list the talents instead.
   const layouts = await resolveTalentLayouts(classIds)

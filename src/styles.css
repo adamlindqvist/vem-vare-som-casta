@@ -276,6 +276,10 @@ p { margin: 0; }
 .tooltip__grey { color: #9d9d9d; }
 .tooltip__desc { color: #ffd100; font-style: italic; }
 .tooltip__gap { margin-top: 0.45rem; }
+.tooltip__reagents { list-style: none; margin: 0.2rem 0 0; padding: 0; display: grid; gap: 0.2rem; }
+.tooltip__reagents li { display: flex; align-items: center; }
+.tooltip__reagents img { flex: none; width: 18px; height: 18px; margin-right: 0.4rem; border-radius: 2px; border: 1px solid #000; }
+.tooltip__count { margin-right: 0.3rem; }
 
 .stat-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); gap: 1.1rem 1.5rem; font-size: 0.95rem; }
 .stat-groups h3 { padding-bottom: 0.3rem; margin-bottom: 0.4rem; border-bottom: 1px solid var(--bronze); }
@@ -515,6 +519,10 @@ p { margin: 0; }
 .recipes li:first-child { border-top: 1px solid var(--line); }
 .recipes__name { min-width: 0; overflow-wrap: anywhere; }
 .recipes__prof { display: block; color: var(--muted); font-size: 0.85rem; }
+.recipe-name { all: unset; cursor: help; color: var(--text); }
+.recipe-name img { display: inline-block; width: 20px; height: 20px; margin-right: 0.45rem; border-radius: 3px; border: 1px solid #000; vertical-align: -4px; }
+.recipe-name:hover { color: var(--gold-bright); }
+.recipe-name:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; }
 .recipes__who { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; }
 @media (max-width: 560px) { .recipes li { grid-template-columns: minmax(0, 1fr); } }
 

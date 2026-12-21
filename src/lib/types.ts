@@ -53,6 +53,8 @@ export type Item = {
   spells: string[]
   set: { name: string; items: { name: string; equipped: boolean }[]; effects: { text: string; active: boolean }[] } | null
   requiredLevel: string | null
+  /** "Requires First Aid (1)"; only on recipes' crafted items. */
+  requiredSkill?: string | null
   durability: string | null
   description: string | null
   /** "This Item Begins a Quest" */
@@ -216,10 +218,27 @@ export type EventsData = { events: GuildEvent[] }
 export type CraftingMember = { slug: string; name: string; surname: string | null; classId: number }
 export type CraftingData = {
   professions: { name: string; secondary: boolean; members: (CraftingMember & { skill: number | null; max: number | null; recipes: number })[] }[]
-  recipes: { id: number; name: string; profession: string; who: string[] }[]
+  /** `icon` once the recipe's details have been fetched (src/server/recipes.ts). */
+  recipes: { id: number; name: string; profession: string; who: string[]; icon?: string | null }[]
   members: Record<string, CraftingMember>
   fetchedAt: number
 }
+
+/**
+ * A recipe's details for its tooltip on /crafting (src/server/recipes.ts), from /data/wow/recipe/{id}.
+ * Enchants and other recipes that make no item have `description` and no `crafted`.
+ */
+export type RecipeDetail = {
+  icon: string | null
+  description: string | null
+  crafted: Item | null
+  /** How many one craft makes, e.g. "1" or "2–4". */
+  quantity: string | null
+  reagents: { id: number; name: string; quantity: number; icon: string | null }[]
+}
+
+/** One file per profession, public/data/recipes/<profession>.json, by recipe id. */
+export type RecipeDetails = Record<string, RecipeDetail>
 
 /** What a guild first is for: a level, an achievement or exalted with a faction. */
 export type FirstGroup = 'level' | 'profession' | 'explore' | 'exalted' | 'boss' | 'achievement'

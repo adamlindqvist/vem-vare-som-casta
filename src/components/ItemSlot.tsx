@@ -77,6 +77,7 @@ export function ItemTooltip({ item }: { item: Item }) {
       ))}
       {item.durability && <div>{item.durability}</div>}
       {item.requiredLevel && <div>{item.requiredLevel}</div>}
+      {item.requiredSkill && <div>{item.requiredSkill}</div>}
       {item.spells.map((s, i) => (
         <div key={i} className="tooltip__green tooltip__gap">
           {s}
