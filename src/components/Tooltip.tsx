@@ -72,9 +72,13 @@ export function FloatingTooltip({ anchor, id, children }: { anchor: RefObject<HT
       setPos({ left, top })
     }
     place()
+    // The box grows when its details have loaded.
+    const resized = new ResizeObserver(place)
+    if (tip.current) resized.observe(tip.current)
     window.addEventListener('scroll', place, { passive: true, capture: true })
     window.addEventListener('resize', place)
     return () => {
+      resized.disconnect()
       window.removeEventListener('scroll', place, { capture: true })
       window.removeEventListener('resize', place)
     }
