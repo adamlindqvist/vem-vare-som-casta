@@ -188,7 +188,7 @@ export type CharacterData = Meta & { character: Character | null }
  * `link` is false when the member has no character page (left the guild, or not fetched yet).
  */
 export type GuildEvent = {
-  kind: 'level' | 'achievement' | 'reputation' | 'boss' | 'joined' | 'left' | 'item' | 'recipes' | 'pvprank' | 'hk' | 'pet' | 'weekly' | 'death' | 'worldkill'
+  kind: 'level' | 'achievement' | 'reputation' | 'boss' | 'joined' | 'left' | 'item' | 'recipes' | 'pvprank' | 'hk' | 'pet' | 'weekly' | 'death' | 'worldkill' | 'milestone' | 'mount' | 'lead'
   t: number
   slug: string
   name: string
@@ -225,6 +225,13 @@ export type GuildEvent = {
   count?: number
   /** For worldkill: times killed by Alliance out in the world in the same run. */
   died?: number
+  /** Which statistic passed `count`, for milestone (a key of MILESTONES in src/server/changes.ts). For mount, `count` is how many they own. */
+  stat?: string
+  /** The all-time leaderboard taken over, and from whom, for lead. */
+  board?: string
+  over?: Pick<GuildEvent, 'slug' | 'name' | 'surname' | 'classId'> & { link?: boolean }
+  /** Whole weeks since the member's previous level-up, for level, when it's been a long time. */
+  idleWeeks?: number
   /** Weekly leaderboards won: the ISO week number and the boards' names. */
   week?: number
   boards?: string[]

@@ -5,12 +5,15 @@ import type { Character, GuildEvent, GuildFirst, RosterMember } from '../lib/typ
 /**
  * The front page's feed, and each character page's own. Level-ups and achievements are read from the character data
  * on every run, so they need no storage of their own. Gear, recipes, reputation, bosses, PvP, pets and weekly
- * leaderboard winners come from src/server/changes.ts. Joins and leaves are found by comparing the roster with the
+ * leaderboard winners, milestones, mounts and new leaders come from src/server/changes.ts. Joins and leaves are found by comparing the roster with the
  * one seen last run (`members:seen`); those events are kept under `events:roster`.
  */
 const SEEN_KEY = 'members:seen'
 const ROSTER_EVENTS_KEY = 'events:roster'
 const DAY = 24 * 3600_000
+const WEEK = 7 * DAY
+/** A level-up after this long without one says so. */
+const IDLE_WEEKS = 2
 /** How far back the feed goes, and how many events it keeps. */
 const WINDOW = 30 * DAY
 /** Enough for every member's own feed on their character page; the front page shows the newest. */
@@ -36,7 +39,10 @@ export function levelEvents(c: Character, since: number): Omit<GuildEvent, 'link
     // Points saved before the last login was used: the latest one can still be moved back to it.
     const t = i === h.length - 1 ? levelUpTime(h[i - 1], p.t, c.lastLogin) : p.t
     if (t < since) continue
-    for (let level = h[i - 1].level + 1; level <= p.level; level++) out.push({ kind: 'level', t, ...who(c), level })
+    // Counted from the first point too: the member hasn't levelled since the site first saw them.
+    const weeks = Math.floor((t - h[i - 1].t) / WEEK)
+    const idle = weeks >= IDLE_WEEKS ? { idleWeeks: weeks } : {}
+    for (let level = h[i - 1].level + 1; level <= p.level; level++) out.push({ kind: 'level', t, ...who(c), level, ...idle })
   }
   return out
 }
@@ -110,7 +116,7 @@ export function markFirsts(events: Omit<GuildEvent, 'link'>[], firsts: GuildFirs
 export function buildFeed(events: Omit<GuildEvent, 'link'>[], pages: Set<string>, now = Date.now()): GuildEvent[] {
   return events
     .filter((e) => e.t >= now - WINDOW && e.t <= now + DAY)
-    .map((e) => ({ ...e, link: e.kind !== 'left' && pages.has(e.slug) }))
+    .map((e) => ({ ...e, link: e.kind !== 'left' && pages.has(e.slug), ...(e.over && { over: { ...e.over, link: pages.has(e.over.slug) } }) }))
     .sort((a, b) => b.t - a.t || (b.level ?? 0) - (a.level ?? 0))
     .slice(0, MAX_EVENTS)
 }

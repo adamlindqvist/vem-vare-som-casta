@@ -4,7 +4,8 @@ import type { Character, GuildEvent, Item, LeaderboardsData } from '../lib/types
 /**
  * Feed events found by comparing each character with what the last data run saw: new gear, new recipes,
  * reputation, a dungeon's last boss killed for the first time, PvP rank and honorable kill milestones, Alliance killed
- * (and killed by Alliance) outside battlegrounds, new hunter pets and deaths.
+ * (and killed by Alliance) outside battlegrounds, new hunter pets, deaths, new mounts, milestones in the game's
+ * statistics, and who took over first place on an all-time leaderboard.
  * Blizzard has no times for these, so an event gets the time of the run that saw it (exact for a boss killed once).
  *
  * What a character had is saved under `feedstate:{slug}`. A character seen for the first time, or a part of its
@@ -29,10 +30,13 @@ type State = {
   pets?: string[]
   /** The death statistics in DEATH_STATS, deaths from the opposite faction (key "faction") and battleground deaths summed (key "bg"). */
   deaths?: Record<string, number>
+  /** The statistics in MILESTONES by key, and "mounts". The highest number seen, so a gap in Blizzard's data can't repeat an event. */
+  stats?: Record<string, number>
 }
 
 const STATE_PREFIX = 'feedstate:'
 const EVENTS_KEY = 'events:changes'
+const LEADERS_KEY = 'leaders:all'
 const WEEKLY_KEY = 'weekly:last'
 const WINDOW = 30 * 24 * 3600_000
 const MAX_ITEMS = 400
@@ -55,13 +59,35 @@ const FACTION_DEATHS = 318
 
 export const HK_MILESTONES = [100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000]
 
+/** Round numbers worth a line, by statistic id; the texts are in GuildFeed.tsx (MILESTONE_TEXT). */
+export const MILESTONES: Record<string, { id: number; at: number[] }> = {
+  deaths: { id: 60, at: [100, 250, 500, 1000, 2500, 5000] },
+  monsters: { id: 107, at: [1000, 5000, 10000, 25000, 50000, 100000] },
+  critters: { id: 108, at: [100, 250, 500, 1000, 2500] },
+  quests: { id: 98, at: [100, 250, 500, 1000, 1500, 2000, 3000] },
+  abandoned: { id: 94, at: [100, 250, 500, 1000] },
+  bgwins: { id: 840, at: [10, 50, 100, 250, 500, 1000] },
+  fish: { id: 1518, at: [100, 500, 1000, 2500, 5000, 10000] },
+  meals: { id: 347, at: [100, 250, 500, 1000, 2500, 5000] },
+  flights: { id: 349, at: [100, 250, 500, 1000, 2500] },
+  hearths: { id: 353, at: [100, 250, 500, 1000] },
+  camps: { id: 64222, at: [50, 100, 250, 500, 1000] },
+  hugs: { id: 1042, at: [10, 50, 100, 500, 1000] },
+  laughs: { id: 1066, at: [50, 100, 500, 1000] },
+  waves: { id: 1065, at: [50, 100, 500, 1000] },
+}
+/** Mounts owned. The API doesn't say which. */
+const MOUNTS = 339
+/** A lead with a lower number than this changes hands too easily to be news. */
+const MIN_LEAD = 10
+
 const who = (c: Character) => ({ slug: c.slug, name: c.name, surname: c.surname, classId: c.classId })
 const repKey = (r: { id: number | null; name: string }) => String(r.id ?? r.name)
 const petKey = (p: { name: string; creature: string | null }) => `${p.name}|${p.creature ?? ''}`
 const rankNumber = (r: string | null | undefined) => Number(/(\d+)/.exec(r ?? '')?.[1] ?? NaN)
 
 /** What the feed compares, taken from the character data. Parts Blizzard didn't return are left out. */
-export function stateOf(c: Character, prevItems: number[] = []): State {
+export function stateOf(c: Character, prevItems: number[] = [], prevStats: Record<string, number> = {}): State {
   const s: State = {}
   if (c.equipment.length) s.items = [...new Set([...prevItems, ...c.equipment.map((i) => i.id)])].slice(-MAX_ITEMS)
   if (c.reputations) s.reps = Object.fromEntries(c.reputations.map((r) => [repKey(r), r.tier]))
@@ -75,8 +101,16 @@ export function stateOf(c: Character, prevItems: number[] = []): State {
   if (c.counters) {
     s.deaths = deathCounts(c.counters)
     s.worldHk = c.counters[WORLD_HK] ?? 0
+    s.stats = Object.fromEntries(Object.entries(statCounts(c.counters)).map(([k, n]) => [k, Math.max(n, prevStats[k] ?? 0)]))
   }
   return s
+}
+
+function statCounts(counters: Record<string, number>): Record<string, number> {
+  return {
+    ...Object.fromEntries(Object.entries(MILESTONES).map(([k, { id }]) => [k, counters[id] ?? 0])),
+    mounts: counters[MOUNTS] ?? 0,
+  }
 }
 
 function deathCounts(counters: Record<string, number>): Record<string, number> {
@@ -163,6 +197,18 @@ export function diffCharacter(prev: State, c: Character, now: number): Event[] {
     else if (ganked > 0) out.push({ kind: 'death', ...base, death: 'gank', count: ganked })
   }
 
+  if (prev.stats && c.counters) {
+    const is = statCounts(c.counters)
+    for (const [stat, { at }] of Object.entries(MILESTONES)) {
+      // Not saved before (a statistic added to the list later): only recorded.
+      const was = prev.stats[stat]
+      if (was == null) continue
+      const count = at.filter((m) => was < m && is[stat] >= m).pop()
+      if (count) out.push({ kind: 'milestone', ...base, stat, count })
+    }
+    if (prev.stats.mounts != null && is.mounts > prev.stats.mounts) out.push({ kind: 'mount', ...base, count: is.mounts })
+  }
+
   if (prev.pets && c.pets) {
     const seen = new Set(prev.pets)
     for (const p of c.pets) if (!seen.has(petKey(p))) out.push({ kind: 'pet', ...base, pet: p.name, family: p.family ?? p.creature })
@@ -181,7 +227,7 @@ export async function changeEvents(chars: Character[], now = Date.now()): Promis
     const prev = saved.get(key)?.data as State | undefined
     if (prev) fresh.push(...diffCharacter(prev, c, now))
     // A part missing now keeps what was saved for it.
-    const next = { ...prev, ...stateOf(c, prev?.items) }
+    const next = { ...prev, ...stateOf(c, prev?.items, prev?.stats) }
     if (JSON.stringify(next) !== JSON.stringify(prev)) writes.set(key, next)
   }
   const all = [...kept.filter((e) => e.t >= now - WINDOW), ...fresh]
@@ -231,10 +277,45 @@ export async function weeklyWinnerEvents(boards: LeaderboardsData, now = Date.no
   return fresh
 }
 
+/** Who leads each all-time board, by board id. */
+type Leaders = Record<string, string>
+
+/**
+ * Compares the all-time boards with the saved leaders. A tie keeps the old leader, and nothing is said when the
+ * old leader isn't on the board any more (they left) or the board had none.
+ */
+export function diffLeaders(prev: Leaders, boards: LeaderboardsData, now: number): { leaders: Leaders; events: Event[] } {
+  const leaders: Leaders = { ...prev }
+  const events: Event[] = []
+  for (const b of boards.boards) {
+    const top = b.allTime[0]
+    if (!top || top.slug === prev[b.id]) continue
+    const old = b.allTime.find((r) => r.slug === prev[b.id])
+    if (old && old.value === top.value) continue
+    leaders[b.id] = top.slug
+    if (!old || top.value < MIN_LEAD) continue
+    const { value: _, ...m } = top
+    const { value: __, ...over } = old
+    events.push({ kind: 'lead', t: now, ...m, board: b.label, over })
+  }
+  return { leaders, events }
+}
+
+/** Members who took over first place on an all-time board since last run. The first run only records the leaders. */
+export async function leadEvents(boards: LeaderboardsData, now = Date.now()): Promise<Event[]> {
+  const saved = await getMany([LEADERS_KEY, EVENTS_KEY])
+  const { leaders, events } = diffLeaders((saved.get(LEADERS_KEY)?.data ?? {}) as Leaders, boards, now)
+  const writes = new Writes()
+  if (events.length) writes.set(EVENTS_KEY, [...((saved.get(EVENTS_KEY)?.data ?? []) as Event[]), ...events])
+  writes.set(LEADERS_KEY, leaders)
+  await writes.flush()
+  return events
+}
+
 /**
  * Demo data has no earlier run, so it pretends each character got a little of everything in the last days:
- * its best item, its last recipes, its highest reputation, a boss, honorable kills, its last pet, a death and,
- * for every other member, Alliance killed out in the world.
+ * its best item, its last recipes, its highest reputation, a boss, honorable kills, its last pet, a death, a
+ * milestone and, for every other member, Alliance killed out in the world. Two boards got a new leader.
  */
 export function demoChangeEvents(chars: Character[], boards: LeaderboardsData, now = Date.now()): Event[] {
   const out: Event[] = []
@@ -255,9 +336,12 @@ export function demoChangeEvents(chars: Character[], boards: LeaderboardsData, n
       deaths: c.counters
         ? Object.fromEntries(Object.entries(deathCounts(c.counters)).map(([k, v], i) => [k, i === n % 8 ? v - 1 - (n % 3) : v]))
         : undefined,
+      stats: c.counters ? { ...statCounts(c.counters), [Object.keys(MILESTONES)[n % Object.keys(MILESTONES).length]]: 0 } : undefined,
       worldHk: c.counters && n % 2 === 0 ? Math.max(0, (c.counters[WORLD_HK] ?? 0) - 1 - (n % 3)) : undefined,
     }
     out.push(...diffCharacter(prev, { ...c, bossKills: c.bossKills?.map((b) => ({ ...b, last: null })) }, now - (n + 1) * 7 * 3600_000))
   })
-  return [...out, ...weeklyEvents(winnersOf(boards), now - 2 * 24 * 3600_000)]
+  // Pretend the runner-up led the first two boards.
+  const led = Object.fromEntries(boards.boards.map((b, i) => [b.id, (i < 2 ? b.allTime[1] : b.allTime[0])?.slug ?? '']))
+  return [...out, ...weeklyEvents(winnersOf(boards), now - 2 * 24 * 3600_000), ...diffLeaders(led, boards, now - 5 * 3600_000).events]
 }

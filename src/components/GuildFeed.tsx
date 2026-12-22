@@ -141,6 +141,27 @@ const DEATHS: Record<string, [string, string]> = {
   gank: ['blev dödad av Alliance ute i världen', 'blev dödad av Alliance {n} gånger ute i världen'],
 }
 
+/** Milestones in the game's statistics (MILESTONES in src/server/changes.ts): the words before and after the number. */
+const MILESTONE_TEXT: Record<string, [string, string]> = {
+  deaths: ['dog för', ':e gången'],
+  monsters: ['har dödat', ' monster'],
+  critters: ['har dödat', ' oskyldiga critters'],
+  quests: ['har klarat', ' quests'],
+  abandoned: ['har gett upp', ' quests'],
+  bgwins: ['har vunnit', ' battlegrounds'],
+  fish: ['har dragit upp', ' fiskar'],
+  meals: ['har ätit', ' måltider'],
+  flights: ['har tagit', ' flygturer'],
+  hearths: ['har använt sin hearthstone', ' gånger'],
+  camps: ['har slagit läger', ' gånger'],
+  hugs: ['har delat ut', ' kramar'],
+  laughs: ['har skrattat med /lol', ' gånger'],
+  waves: ['har vinkat', ' gånger'],
+}
+
+/** ", första level-upen på 3 veckor" after a long time without one. */
+const idleText = (weeks: number | undefined) => (weeks ? `, första level-upen på ${weeks} veckor` : '')
+
 function deathText(e: GuildEvent) {
   const [once, many] = DEATHS[e.death ?? ''] ?? ['dog', 'dog {n} gånger']
   const n = e.count ?? 1
@@ -153,6 +174,7 @@ function eventText(e: GuildEvent) {
       return (
         <>
           nådde <b>level {e.level}</b>
+          {idleText(e.idleWeeks)}
           <FirstMark e={e} />
         </>
       )
@@ -218,6 +240,40 @@ function eventText(e: GuildEvent) {
           vann vecka {e.week} i <Link to="/leaderboards">{list(e.boards ?? [], 4)}</Link>
         </>
       )
+    case 'milestone': {
+      const [before, after] = MILESTONE_TEXT[e.stat ?? ''] ?? ['passerade', '']
+      return (
+        <>
+          {before}{' '}
+          <b>
+            {formatNumber(e.count ?? 0)}
+            {after}
+          </b>
+        </>
+      )
+    }
+    case 'mount':
+      return e.count === 1 ? (
+        <>
+          skaffade sin <b>första mount</b>
+        </>
+      ) : (
+        <>
+          skaffade en ny mount och har nu <b>{formatNumber(e.count ?? 0)}</b>
+        </>
+      )
+    case 'lead':
+      return (
+        <>
+          tog över förstaplatsen i <Link to="/leaderboards">{e.board}</Link>
+          {e.over && (
+            <>
+              {' '}
+              från <Who e={{ ...e.over, link: !!e.over.link }} />
+            </>
+          )}
+        </>
+      )
     case 'joined':
       return 'gick med i guilden'
     case 'left':
@@ -274,6 +330,7 @@ function eventLine(group: GuildEvent[], short: boolean): Line {
       text: (
         <>
           gick från level {Math.min(...levels) - 1} till <b>level {Math.max(...levels)}</b>
+          {idleText(group.find((g) => g.idleWeeks)?.idleWeeks)}
           {group.map((g) => (
             <FirstMark key={g.level} e={g}>
               först i guilden till level {g.level}
@@ -326,7 +383,7 @@ function useNow(builtAt: number) {
 const weight = (c: Catch) => `${c.weight!.toLocaleString('en-GB')} lb`
 
 function eventKey(e: GuildEvent) {
-  const what = e.level ?? e.achievement ?? e.boss ?? e.faction ?? e.item?.id ?? e.profession ?? e.rank ?? e.kills ?? e.pet ?? e.week ?? e.death ?? ''
+  const what = e.level ?? e.achievement ?? e.boss ?? e.faction ?? e.item?.id ?? e.profession ?? e.rank ?? e.kills ?? e.pet ?? e.week ?? e.death ?? e.stat ?? e.board ?? ''
   return `${e.kind}-${e.slug}-${e.t}-${what}`
 }
 

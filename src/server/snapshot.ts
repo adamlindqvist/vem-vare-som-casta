@@ -12,7 +12,7 @@ import { firstsData, mergeFirsts, updateFirsts } from './firsts'
 import { demoAchievements, resolveAchievements, withAchievementRefs, withFirstIcons } from './achievements'
 import { buildCrafting } from './crafting'
 import { demoRecipes, resolveRecipes } from './recipes'
-import { changeEvents, demoChangeEvents, weeklyWinnerEvents } from './changes'
+import { changeEvents, demoChangeEvents, leadEvents, weeklyWinnerEvents } from './changes'
 import type { AchievementDetails, Character, CraftingData, GuildEvent, GuildFirst } from '../lib/types'
 
 /**
@@ -24,7 +24,7 @@ import type { AchievementDetails, Character, CraftingData, GuildEvent, GuildFirs
  *    with saved data. Members not refreshed this run use their saved data (no API calls).
  * 4. Saves the 3D model viewer's files for characters whose look changed (src/server/modelviewer.ts).
  * 5. Writes events.json, the feed of level-ups, achievements, joins and leaves (src/server/events.ts), and of
- *    new gear, recipes, reputation, bosses, PvP, pets and weekly leaderboard winners (src/server/changes.ts).
+ *    new gear, recipes, reputation, bosses, PvP, pets, milestones, mounts, new leaders and weekly leaderboard winners (src/server/changes.ts).
  * 6. Writes leaderboards.json from the game's statistics, all-time and this week (src/server/leaderboards.ts).
  * 7. Writes firsts.json, the guild's firsts (src/server/firsts.ts); new ones are marked in the feed.
  * 8. Writes crafting.json, who knows which recipes (src/server/crafting.ts). Recipes are left out of the character pages.
@@ -149,9 +149,10 @@ export async function writeSnapshot(outDir: string) {
   const chars = characters.map((c) => c.character)
   const boards = buildLeaderboards(chars, await weekBases(chars))
   write('leaderboards.json', boards)
-  // In this order: both save the change events.
+  // In this order: all three save the change events.
   const changes = await changeEvents(chars)
   const weekly = await weeklyWinnerEvents(boards)
+  const leads = await leadEvents(boards)
   // Recipe details first: they add each recipe's icon to crafting.json and the feed.
   const crafting = buildCrafting(chars)
   const recipeFiles = await resolveRecipes(crafting).catch((e) => {
@@ -160,7 +161,7 @@ export async function writeSnapshot(outDir: string) {
   })
   for (const [file, details] of recipeFiles) write(`recipes/${file}.json`, details)
   write('crafting.json', crafting)
-  writeFeed(write, chars, [...(await rosterEvents(data.members)), ...changes, ...weekly], pageSlugs, firsts.firsts, crafting)
+  writeFeed(write, chars, [...(await rosterEvents(data.members)), ...changes, ...weekly, ...leads], pageSlugs, firsts.firsts, crafting)
 
   // Talent tree layouts, one file per class. Pages without one list the talents instead.
   const layouts = await resolveTalentLayouts(classIds)
