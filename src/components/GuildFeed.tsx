@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Fragment, useEffect, useState } from 'react'
 import { catchTime, catches, findMember, recordCatches, today, weekOf, weeklyWinners, type Catch } from '../lib/fishing'
-import { dayAgo, formatDate, formatDateTime, formatNumber, fullName, stockholmTime } from '../lib/format'
+import { dayAgo, formatDate, formatDateTime, formatNumber, fullName, stockholmDay, stockholmTime } from '../lib/format'
 import { classColor, classIcon, iconUrl, qualityColor } from '../lib/wow'
 import { FloatingTooltip, useTooltip } from './Tooltip'
 import { ItemTooltip } from './ItemSlot'
@@ -12,8 +12,9 @@ import type { GuildEvent, Item, RosterMember } from '../lib/types'
  * "Senaste i guilden": the events in public/data/events.json (src/server/events.ts, src/server/changes.ts),
  * plus fishing from content/catches: new all-time records and each finished week's biggest catch.
  * With `slug` it's one member's own feed on their character page, with every catch of theirs.
+ * Events that belong together share a line (groupEvents).
  */
-/** `dayOnly`: the time is known to the day, not the hour (level-ups). */
+/** `dayOnly`: the time is known to the day, not the hour (level-ups), or the line covers several events that day. */
 type Line = { key: string; t: number; dayOnly?: boolean; who: React.ReactNode; text: React.ReactNode }
 
 const SHOWN = 8
@@ -44,14 +45,14 @@ function Who({ e, short }: { e: Pick<GuildEvent, 'slug' | 'name' | 'surname' | '
   )
 }
 
-/** "först i guilden", linking to /firsts. */
-function FirstMark({ e }: { e: GuildEvent }) {
+/** "först i guilden", linking to /firsts. On a grouped line `children` says who or what was first. */
+function FirstMark({ e, children }: { e: GuildEvent; children?: React.ReactNode }) {
   if (!e.first) return null
   return (
     <>
       {' '}
       <Link to="/firsts" className="feed__first">
-        först i guilden
+        {children ?? 'först i guilden'}
       </Link>
     </>
   )
@@ -82,11 +83,17 @@ function list(names: string[], max = 3) {
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} och ${parts[parts.length - 1]}` : parts[0]
 }
 
-/** "A, B och C" from elements; past `max`, "A, B och 3 till". */
-function nodeList(nodes: React.ReactNode[], max = 3) {
-  const shown = nodes.length > max ? nodes.slice(0, max - 1) : nodes
+/** "A, B och C" from elements; past `max`, "A, B och 3 till", where "3 till" shows the rest. */
+function NodeList({ nodes, max = 3 }: { nodes: React.ReactNode[]; max?: number }) {
+  const [open, setOpen] = useState(false)
+  const shown = !open && nodes.length > max ? nodes.slice(0, max - 1) : nodes
   const rest = nodes.length - shown.length
-  const parts = rest ? [...shown, `${rest} till`] : shown
+  const more = (
+    <button type="button" className="link-button" onClick={() => setOpen(true)}>
+      {rest} till
+    </button>
+  )
+  const parts = rest ? [...shown, more] : shown
   return parts.map((p, i) => (
     <Fragment key={i}>
       {i > 0 && (i === parts.length - 1 ? ' och ' : ', ')}
@@ -116,7 +123,7 @@ function Recipes({ e }: { e: GuildEvent }) {
     )
   return (
     <>
-      lärde sig {names.length} nya recept i {prof}: {nodeList(nodes)}
+      lärde sig {names.length} nya recept i {prof}: <NodeList nodes={nodes} />
     </>
   )
 }
@@ -213,6 +220,90 @@ function eventText(e: GuildEvent) {
 }
 
 /**
+ * What a line is grouped by, within one day: a member's level-ups, a member's new gear, and members who killed the
+ * same boss, got the same achievement, joined or left. Null for events that always get their own line.
+ */
+function groupKey(e: GuildEvent) {
+  switch (e.kind) {
+    case 'level':
+    case 'item':
+      return `${e.kind}-${e.slug}`
+    case 'boss':
+      return `boss-${e.boss}`
+    case 'achievement':
+      return `achievement-${e.achievement}`
+    case 'joined':
+    case 'left':
+      return e.kind
+    default:
+      return null
+  }
+}
+
+/** Events that belong together (groupKey) and happened the same day, in the order of each group's newest event. */
+function groupEvents(events: GuildEvent[]): GuildEvent[][] {
+  const groups = new Map<string, GuildEvent[]>()
+  events.forEach((e, i) => {
+    const what = groupKey(e)
+    const key = what ? `${stockholmDay(e.t)}-${what}` : `single-${i}`
+    const group = groups.get(key)
+    if (group) group.push(e)
+    else groups.set(key, [e])
+  })
+  return [...groups.values()]
+}
+
+/** One line for a group from groupEvents, newest event first. */
+function eventLine(group: GuildEvent[], short: boolean): Line {
+  const e = group[0]
+  const line = { key: eventKey(e), t: e.t, dayOnly: e.kind === 'level' || group.length > 1 }
+  const who = <Who e={e} short={short} />
+  if (group.length === 1) return { ...line, who, text: eventText(e) }
+
+  if (e.kind === 'level') {
+    const levels = group.map((g) => g.level ?? 0)
+    return {
+      ...line,
+      who,
+      text: (
+        <>
+          gick från level {Math.min(...levels) - 1} till <b>level {Math.max(...levels)}</b>
+          {group.map((g) => (
+            <FirstMark key={g.level} e={g}>
+              först i guilden till level {g.level}
+            </FirstMark>
+          ))}
+        </>
+      ),
+    }
+  }
+  if (e.kind === 'item')
+    return {
+      ...line,
+      who,
+      text: (
+        <>
+          fick nytt gear: <NodeList nodes={group.map((g) => (g.item ? <FeedItem item={g.item} /> : 'okänt item'))} />
+        </>
+      ),
+    }
+
+  // Several members did the same thing: in the order they did it, so the first in the guild comes first.
+  const members = [...group].sort((a, b) => a.t - b.t || Number(!!b.first) - Number(!!a.first))
+  const first = members.find((g) => g.first)
+  return {
+    ...line,
+    who: <NodeList nodes={members.map((g) => <Who e={g} />)} max={4} />,
+    text: (
+      <>
+        {eventText({ ...e, first: undefined })}
+        {first && <FirstMark e={first}>{fullName(first.name, first.surname)} först i guilden</FirstMark>}
+      </>
+    ),
+  }
+}
+
+/**
  * Fixed at build time; the browser updates the relative times after loading. Every row shows calendar days
  * ("i dag", "i går"), so rows with an exact time don't read differently from level-ups; the exact time is in the tooltip.
  */
@@ -286,9 +377,7 @@ export function GuildFeed({ events, members, builtAt, slug }: { events: GuildEve
   const now = useNow(builtAt)
 
   const lines = [
-    ...events
-      .filter((e) => !slug || e.slug === slug)
-      .map((e) => ({ key: eventKey(e), t: e.t, dayOnly: e.kind === 'level', who: <Who e={e} short={!!slug} />, text: eventText(e) })),
+    ...groupEvents(events.filter((e) => !slug || e.slug === slug)).map((g) => eventLine(g, !!slug)),
     ...fishLines(members, builtAt, slug),
   ]
     .sort((a, b) => b.t - a.t) // stable: events keep buildFeed's order (higher level first) on equal times

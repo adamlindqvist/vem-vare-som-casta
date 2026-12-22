@@ -16,7 +16,8 @@ export function timeAgo(ts: number, now = Date.now()) {
  */
 export const TIME_ZONE = 'Europe/Stockholm'
 
-const stockholmDay = (ts: number) => new Date(ts).toLocaleDateString('sv-SE', { timeZone: TIME_ZONE })
+/** The calendar day in Swedish time, YYYY-MM-DD. */
+export const stockholmDay = (ts: number) => new Date(ts).toLocaleDateString('sv-SE', { timeZone: TIME_ZONE })
 
 /** A wall-clock date and time in Swedish time ("2026-12-01", "21:14") as a timestamp. */
 export function stockholmTime(date: string, time: string) {
