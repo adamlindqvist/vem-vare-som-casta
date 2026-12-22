@@ -94,7 +94,21 @@ export type Recipe = { id: number; name: string }
 /** `recipes`: known recipes (/professions known_recipes). Kept in the store for /crafting; left out of character pages. */
 export type Profession = { name: string; skill: number | null; max: number | null; secondary: boolean; recipes?: Recipe[] }
 
-export type Achievement = { name: string; completedAt: number }
+/** `id` and `icon` are added when the pages' files are written (src/server/achievements.ts). */
+export type Achievement = { name: string; completedAt: number; id?: number; icon?: string | null }
+
+/** An achievement's tooltip: what it takes, its reward, and the members who have it, earliest first. */
+export type AchievementDetail = {
+  icon: string | null
+  description: string | null
+  reward: string | null
+  /** What has to be done, when it's several things: dungeons or areas. */
+  criteria: string[]
+  who: { slug: string; name: string; surname: string | null; classId: number; t: number }[]
+}
+
+/** public/data/achievements.json, by achievement id. */
+export type AchievementDetails = Record<string, AchievementDetail>
 
 export type LevelPoint = { t: number; level: number }
 
@@ -183,6 +197,9 @@ export type GuildEvent = {
   link: boolean
   level?: number
   achievement?: string
+  /** For the achievement's tooltip; missing when its id isn't known. */
+  achievementId?: number
+  achievementIcon?: string | null
   /** Faction name and the standing reached ("Revered", "Exalted"), for reputation. */
   faction?: string
   standing?: string
@@ -251,6 +268,8 @@ export type FirstGroup = 'level' | 'profession' | 'explore' | 'exalted' | 'boss'
  */
 export type GuildFirst = {
   key: string
+  /** For achievements, once the data run has fetched their details. */
+  icon?: string | null
   group: FirstGroup
   label: string
   t: number

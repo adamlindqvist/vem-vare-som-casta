@@ -9,10 +9,11 @@ import { captureModels } from './modelviewer'
 import { buildLeaderboards, weekBases } from './leaderboards'
 import { achievementEvents, buildFeed, feedSince, levelEvents, markFirsts, rosterEvents } from './events'
 import { firstsData, mergeFirsts, updateFirsts } from './firsts'
+import { demoAchievements, resolveAchievements, withAchievementRefs, withFirstIcons } from './achievements'
 import { buildCrafting } from './crafting'
 import { demoRecipes, resolveRecipes } from './recipes'
 import { changeEvents, demoChangeEvents, weeklyWinnerEvents } from './changes'
-import type { Character, CraftingData, GuildEvent, GuildFirst } from '../lib/types'
+import type { AchievementDetails, Character, CraftingData, GuildEvent, GuildFirst } from '../lib/types'
 
 /**
  * Run by `npm run fetch-data` (scripts/fetch-data.mjs) before each build, hourly in the deploy workflow.
@@ -29,6 +30,8 @@ import type { Character, CraftingData, GuildEvent, GuildFirst } from '../lib/typ
  * 8. Writes crafting.json, who knows which recipes (src/server/crafting.ts). Recipes are left out of the character pages.
  * 9. Writes recipes/<profession>.json, each recipe's reagents and crafted item for the tooltips on /crafting
  *    (src/server/recipes.ts). Loaded only when a visitor hovers a recipe.
+ * 10. Writes achievements.json, each achievement's description and who has it, for the tooltips
+ *    (src/server/achievements.ts). Loaded only when a visitor hovers an achievement.
  */
 const withoutRecipes = (c: Character): Character => ({ ...c, professions: c.professions?.map(({ recipes: _, ...p }) => p) ?? null })
 const checkedKey = (slug: string) => `checked:${slug}`
@@ -43,15 +46,19 @@ export async function writeSnapshot(outDir: string) {
   if (serverConfig.demo) {
     const roster = await getRoster()
     write('roster.json', roster)
+    const loaded = []
+    for (const m of roster.members) loaded.push({ slug: m.slug, c: await getCharacter(m.slug) })
+    const achievements = demoAchievements(loaded.flatMap(({ c }) => c.character ?? []))
+    write('achievements.json', achievements)
     const chars: Character[] = []
-    for (const m of roster.members) {
-      const c = await getCharacter(m.slug)
-      write(`character/${m.slug}.json`, c.character ? { ...c, character: withoutRecipes(c.character) } : c)
+    for (const { slug, c: raw } of loaded) {
+      const c = raw.character ? { ...raw, character: withAchievementRefs(raw.character, achievements) } : raw
+      write(`character/${slug}.json`, c.character ? { ...c, character: withoutRecipes(c.character) } : c)
       if (c.character) chars.push(c.character)
     }
     const demoPages = new Set(chars.map((c) => c.slug))
     const demoFirsts = firstsData(mergeFirsts(chars, {}, null).records, demoPages, Date.now() - 30 * 24 * 3600_000)
-    write('firsts.json', demoFirsts)
+    write('firsts.json', withFirstIcons(demoFirsts, achievements))
     // Demo: pretend the week began with 90% of today's numbers.
     const bases = new Map(chars.map((c) => [c.slug, Object.fromEntries(Object.entries(c.counters ?? {}).map(([k, v]) => [k, Math.floor(v * 0.9)]))]))
     const demoBoards = buildLeaderboards(chars, bases)
@@ -106,6 +113,13 @@ export async function writeSnapshot(outDir: string) {
     const c = await getCharacter(m.slug, { offline: true })
     if (c.character) characters.push({ ...c, character: c.character })
   }
+  // Before the pages' files: they show each achievement's icon.
+  const achievements: AchievementDetails = await resolveAchievements(characters.map((c) => c.character)).catch((e) => {
+    console.warn(`[achievements] ${(e as Error).message}`)
+    return {}
+  })
+  write('achievements.json', achievements)
+  for (const c of characters) c.character = withAchievementRefs(c.character, achievements)
   // 3D models: only characters whose viewer files were saved get one; the rest show the render.
   const models = new Map(characters.flatMap(({ character: ch }) => (ch.model ? [[ch.slug, ch.model] as const] : [])))
   const withModel = await captureModels(models).catch((e) => {
@@ -130,7 +144,7 @@ export async function writeSnapshot(outDir: string) {
     characters.map((c) => c.character),
     pageSlugs,
   )
-  write('firsts.json', firsts)
+  write('firsts.json', withFirstIcons(firsts, achievements))
 
   const chars = characters.map((c) => c.character)
   const boards = buildLeaderboards(chars, await weekBases(chars))

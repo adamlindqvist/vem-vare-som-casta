@@ -45,7 +45,7 @@ export function achievementEvents(c: Character, since: number): Omit<GuildEvent,
   return (c.achievements?.recent ?? [])
     // "Level 40" achievements repeat the level-up line.
     .filter((a) => a.completedAt >= since && !/^level \d+$/i.test(a.name.trim()))
-    .map((a) => ({ kind: 'achievement', t: a.completedAt, ...who(c), achievement: a.name }))
+    .map((a) => ({ kind: 'achievement', t: a.completedAt, ...who(c), achievement: a.name, achievementId: a.id, achievementIcon: a.icon }))
 }
 
 /** Compares the roster with last run's and stores joins and leaves. The first run only records the roster. */

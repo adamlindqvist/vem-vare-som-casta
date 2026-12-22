@@ -3,6 +3,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { catchTime, catches, findMember, recordCatches, today, weekOf, weeklyWinners, type Catch } from '../lib/fishing'
 import { dayAgo, formatDate, formatDateTime, formatNumber, fullName, stockholmDay, stockholmTime } from '../lib/format'
 import { classColor, classIcon, iconUrl, qualityColor } from '../lib/wow'
+import { AchievementName } from './AchievementTooltip'
 import { FloatingTooltip, useTooltip } from './Tooltip'
 import { ItemTooltip } from './ItemSlot'
 import { RecipeName } from './RecipeTooltip'
@@ -158,7 +159,12 @@ function eventText(e: GuildEvent) {
     case 'achievement':
       return (
         <>
-          fick achievement <b className="feed__achievement">{e.achievement}</b>
+          fick achievement{' '}
+          {e.achievementId != null ? (
+            <AchievementName achievement={{ id: e.achievementId, name: e.achievement ?? '', icon: e.achievementIcon }} className="feed__item feed__recipe" />
+          ) : (
+            <b className="feed__achievement">{e.achievement}</b>
+          )}
           <FirstMark e={e} />
         </>
       )

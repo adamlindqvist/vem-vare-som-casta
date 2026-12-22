@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { useState, type PointerEvent, type ReactNode } from 'react'
 import { formatDate, formatDateTime, formatNumber, stockholmTime, TIME_ZONE } from '../lib/format'
 import type { Battleground, Character, ClassTalents, HunterPet, LevelPoint, Reputation } from '../lib/types'
+import { AchievementName } from './AchievementTooltip'
 import { PaperDoll } from './PaperDoll'
 import { TalentTrees } from './TalentTrees'
 
@@ -252,7 +253,7 @@ function Achievements({ c }: { c: Character }) {
           <ul className="ach-list">
             {a.recent.map((x) => (
               <li key={x.name + x.completedAt}>
-                <span>{x.name}</span>
+                {x.id != null ? <AchievementName achievement={{ id: x.id, name: x.name, icon: x.icon }} /> : <span>{x.name}</span>}
                 <time className="muted">{formatDate(x.completedAt)}</time>
               </li>
             ))}

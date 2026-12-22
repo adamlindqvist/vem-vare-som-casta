@@ -269,6 +269,8 @@ p { margin: 0; }
   font: 400 0.88rem/1.35 var(--body); color: #fff; text-align: left; pointer-events: none;
 }
 .tooltip__name { font-size: 1rem; font-weight: 700; }
+.tooltip__head { display: flex; align-items: center; gap: 0.6rem; }
+.tooltip__head img { flex: none; width: 36px; height: 36px; border-radius: 3px; border: 1px solid #000; }
 .tooltip__ilvl { color: #ffd100; }
 .tooltip__row { display: flex; justify-content: space-between; gap: 1rem; }
 .tooltip__green { color: #1eff00; }

@@ -1,4 +1,5 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
+import { AchievementName } from '../components/AchievementTooltip'
 import { UpdatedAt } from '../components/UpdatedAt'
 import { loadFirsts } from '../lib/data'
 import { formatDate, formatDateTime, fullName } from '../lib/format'
@@ -148,7 +149,13 @@ function Firsts() {
             <ul className="firsts">
               {rows.map((f) => (
                 <li key={f.key}>
-                  <span className="firsts__label">{f.label}</span>
+                  <span className="firsts__label">
+                    {f.key.startsWith('achievement:') ? (
+                      <AchievementName achievement={{ id: Number(f.key.split(':')[1]), name: f.label, icon: f.icon }} />
+                    ) : (
+                      f.label
+                    )}
+                  </span>
                   <Who f={f} />
                   <span className="muted firsts__when">
                     <When f={f} />

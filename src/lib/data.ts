@@ -1,6 +1,6 @@
 import { createIsomorphicFn } from '@tanstack/react-start'
 import { professionFile } from './wow'
-import type { CharacterData, ClassTalents, CraftingData, RecipeDetails, EventsData, FirstsData, LeaderboardsData, RosterData } from './types'
+import type { AchievementDetails, CharacterData, ClassTalents, CraftingData, RecipeDetails, EventsData, FirstsData, LeaderboardsData, RosterData } from './types'
 
 /**
  * The pages read the JSON files that `npm run fetch-data` writes to public/data/.
@@ -65,6 +65,20 @@ export async function loadFirsts(): Promise<FirstsData | null> {
 /** Who knows which recipes (src/server/crafting.ts), or null before the first data run that wrote it. */
 export async function loadCrafting(): Promise<CraftingData | null> {
   return loadJson('crafting.json')
+}
+
+let achievements: Promise<AchievementDetails | null> | null = null
+
+/**
+ * Every achievement the guild has, for the tooltips, loaded once per visit on the first hover.
+ * Null when the file isn't there yet; a failed load is tried again next time.
+ */
+export function loadAchievementDetails(): Promise<AchievementDetails | null> {
+  achievements ??= loadJson('achievements.json').catch((e: unknown) => {
+    achievements = null
+    throw e
+  }) as Promise<AchievementDetails | null>
+  return achievements
 }
 
 const recipeCache = new Map<string, Promise<RecipeDetails | null>>()
