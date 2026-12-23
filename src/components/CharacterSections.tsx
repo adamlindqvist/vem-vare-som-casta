@@ -234,7 +234,7 @@ function Achievements({ c }: { c: Character }) {
   return (
     <>
       <div className="big-numbers">
-        {a.points != null && (
+        {!!a.points && (
           <div className="big-number">
             <strong>{formatNumber(a.points)}</strong>
             <span className="muted">Achievement points</span>

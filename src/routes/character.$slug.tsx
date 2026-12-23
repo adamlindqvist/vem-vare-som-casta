@@ -62,7 +62,7 @@ function CharacterPage() {
             {c.faction && <span className={`badge ${c.faction === 'Alliance' ? 'badge--alliance' : 'badge--horde'}`}>{c.faction}</span>}
             {c.ruleset && <span className="badge">{c.ruleset}</span>}
             {c.itemLevel != null && <span className="badge">Item level {c.itemLevel}</span>}
-            {c.achievementPoints != null && <span className="badge">{formatNumber(c.achievementPoints)} achievement points</span>}
+            {!!c.achievementPoints && <span className="badge">{formatNumber(c.achievementPoints)} achievement points</span>}
             {c.lastLogin && <span className="badge">Senast online {timeAgo(c.lastLogin)}</span>}
           </div>
         </div>
