@@ -1,7 +1,9 @@
 import { Link } from '@tanstack/react-router'
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { catchTime, catches, findMember, recordCatches, today, weekOf, weeklyWinners, type Catch } from '../lib/fishing'
 import { dayAgo, formatDate, formatDateTime, formatNumber, fullName, stockholmDay, stockholmTime } from '../lib/format'
+import { levelKey, markLevelsSeen, newLevels } from '../lib/seenLevels'
+import { useInView } from '../lib/useInView'
 import { classColor, classIcon, iconUrl, qualityColor } from '../lib/wow'
 import { AchievementName } from './AchievementTooltip'
 import { FloatingTooltip, useTooltip } from './Tooltip'
@@ -15,10 +17,12 @@ import type { GuildEvent, Item, RosterMember } from '../lib/types'
  * With `slug` it's one member's own feed on their character page, with every catch of theirs.
  * Events that belong together share a line (groupEvents).
  */
-/** `dayOnly`: the time is known to the day, not the hour (level-ups), or the line covers several events that day. */
-type Line = { key: string; t: number; dayOnly?: boolean; who: React.ReactNode; text: React.ReactNode }
+/** `dayOnly`: the time is known to the day, not the hour (level-ups), or the line covers several events that day. `levels`: the level-ups on it (levelKey). */
+type Line = { key: string; t: number; dayOnly?: boolean; levels?: string[]; who: React.ReactNode; text: React.ReactNode }
 
 const SHOWN = 8
+/** Level-ups that are new since the last visit show even when they're further down, at most this many. */
+const EXTRA_LEVELS = 3
 /** The front page lists at most this many when opened. */
 const MAX_LINES = 60
 const WINDOW = 30 * 24 * 3600_000
@@ -318,7 +322,7 @@ function groupEvents(events: GuildEvent[]): GuildEvent[][] {
 /** One line for a group from groupEvents, newest event first. */
 function eventLine(group: GuildEvent[], short: boolean): Line {
   const e = group[0]
-  const line = { key: eventKey(e), t: e.t, dayOnly: e.kind === 'level' || group.length > 1 }
+  const line = { key: eventKey(e), t: e.t, dayOnly: e.kind === 'level' || group.length > 1, levels: e.kind === 'level' ? group.map(levelKey) : undefined }
   const who = <Who e={e} short={short} />
   if (group.length === 1) return { ...line, who, text: eventText(e) }
 
@@ -435,9 +439,37 @@ function fishLines(members: RosterMember[], builtAt: number, slug?: string): Lin
   return out
 }
 
+/** One line. A level-up that's new since the last visit goes "Ding!" in gold when it comes into view. */
+function Row({ line: l, now, fresh }: { line: Line; now: number; fresh: boolean }) {
+  const ref = useRef<HTMLLIElement>(null)
+  const inView = useInView(ref, 1)
+  const ding = fresh && inView
+  const levels = l.levels?.join()
+  useEffect(() => {
+    if (ding && levels) markLevelsSeen(levels.split(','))
+  }, [ding, levels])
+  return (
+    <li ref={ref} className={ding ? 'is-ding' : undefined}>
+      <span className="feed__text">
+        {l.who} {l.text}
+      </span>
+      {ding && (
+        <span className="feed__ding" aria-hidden="true">
+          Ding!
+        </span>
+      )}
+      <time dateTime={new Date(l.t).toISOString()} title={l.dayOnly ? formatDate(l.t) : formatDateTime(l.t)} suppressHydrationWarning>
+        {dayAgo(l.t, now)}
+      </time>
+    </li>
+  )
+}
+
 export function GuildFeed({ events, members, builtAt, slug }: { events: GuildEvent[]; members: RosterMember[]; builtAt: number; slug?: string }) {
   const [all, setAll] = useState(false)
   const now = useNow(builtAt)
+  const [fresh, setFresh] = useState<Set<string>>()
+  useEffect(() => setFresh(newLevels(events)), [events])
 
   const lines = [
     ...groupEvents(events.filter((e) => !slug || e.slug === slug)).map((g) => eventLine(g, !!slug)),
@@ -445,6 +477,8 @@ export function GuildFeed({ events, members, builtAt, slug }: { events: GuildEve
   ]
     .sort((a, b) => b.t - a.t) // stable: events keep buildFeed's order (higher level first) on equal times
     .slice(0, slug ? undefined : MAX_LINES)
+  const isFresh = (l: Line) => !!fresh && !!l.levels?.some((k) => fresh.has(k))
+  const short = [...lines.slice(0, SHOWN), ...lines.slice(SHOWN).filter(isFresh).slice(0, EXTRA_LEVELS)]
 
   return (
     <section>
@@ -460,18 +494,11 @@ export function GuildFeed({ events, members, builtAt, slug }: { events: GuildEve
       ) : (
         <>
           <ul className="feed">
-            {(all ? lines : lines.slice(0, SHOWN)).map((l) => (
-              <li key={l.key}>
-                <span className="feed__text">
-                  {l.who} {l.text}
-                </span>
-                <time dateTime={new Date(l.t).toISOString()} title={l.dayOnly ? formatDate(l.t) : formatDateTime(l.t)} suppressHydrationWarning>
-                  {dayAgo(l.t, now)}
-                </time>
-              </li>
+            {(all ? lines : short).map((l) => (
+              <Row key={l.key} line={l} now={now} fresh={isFresh(l)} />
             ))}
           </ul>
-          {lines.length > SHOWN && (
+          {lines.length > short.length && (
             <button type="button" className="link-button" onClick={() => setAll((v) => !v)}>
               {all ? 'Visa färre' : `Visa alla ${lines.length}`}
             </button>

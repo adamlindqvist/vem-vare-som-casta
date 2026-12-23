@@ -1,5 +1,6 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMemo } from 'react'
+import { Pond } from '../components/Pond'
 import { loadRoster } from '../lib/data'
 import {
   biggest,
@@ -55,7 +56,7 @@ function Fisher({ character, members }: { character: string; members: RosterMemb
 
 const lb = (w: number | null) => (w == null ? '–' : `${w.toLocaleString('en-GB')} lb`)
 
-function Record({ title, sub, c, members, empty }: { title: string; sub: string; c: Catch | null; members: RosterMember[]; empty: string }) {
+function Record({ title, sub, c, members, empty, pond }: { title: string; sub: string; c: Catch | null; members: RosterMember[]; empty: string; pond?: boolean }) {
   return (
     <section className="panel fish-record">
       <h2 className="fish-record__title">{title}</h2>
@@ -75,6 +76,7 @@ function Record({ title, sub, c, members, empty }: { title: string; sub: string;
       ) : (
         <p className="muted fish-record__empty">{empty}</p>
       )}
+      {pond && <Pond caught={!!c} />}
     </section>
   )
 }
@@ -126,6 +128,7 @@ function Fishing() {
           c={biggest(catches.filter((c) => weekOf(c.date).key === thisWeek.key))}
           members={members}
           empty="Nothing weighed in yet this week. Get your line in the water."
+          pond
         />
         <Record title="Biggest of all time" sub="The guild record" c={biggest(catches)} members={members} empty="No weighed catches yet." />
       </div>
