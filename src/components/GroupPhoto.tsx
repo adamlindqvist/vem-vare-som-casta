@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
+import { takeOff } from '../lib/flight'
 import { fullName } from '../lib/format'
 import type { RosterMember } from '../lib/types'
 
@@ -46,6 +47,7 @@ function buildMask(img: HTMLImageElement): Uint8Array | null {
  * The guild lined up like a group photo, built from Blizzard's character renders.
  * The renders share one scale and camera, so a tauren stands taller than an undead, as in the game.
  * Highest rank and level stand front and center; hidden when no member has a render yet.
+ * A clicked figure flies over to its paper doll on the character page (src/lib/flight.ts).
  * Figures overlap, so hover follows the drawn character (its alpha mask), front row first.
  */
 export function GroupPhoto({ members }: { members: RosterMember[] }) {
@@ -119,7 +121,17 @@ export function GroupPhoto({ members }: { members: RosterMember[] }) {
                 crossOrigin="anonymous"
                 onLoad={(e) => masks.current.set(m.slug, buildMask(e.currentTarget))}
               />
-              <Link to="/character/$slug" params={{ slug: m.slug }} className="group-photo__hit">
+              <Link
+                to="/character/$slug"
+                params={{ slug: m.slug }}
+                className="group-photo__hit"
+                viewTransition
+                onClick={(e) => {
+                  // A modified click opens a new tab, so nothing leaves the photo.
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+                  takeOff(m.slug, e.currentTarget.closest('.group-photo__figure')!.querySelector('img'))
+                }}
+              >
                 <span className="group-photo__name">
                   {fullName(m.name, m.surname)}
                   <small>

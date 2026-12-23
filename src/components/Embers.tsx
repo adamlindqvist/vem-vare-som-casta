@@ -148,7 +148,7 @@ export function Embers({ tint }: { tint?: string }) {
     function summon(dt: number) {
       if (!ring || summoning?.playState !== 'running') return
       const progress = summoning.effect?.getComputedTiming().progress
-      if (progress == null || progress > 0.6) return
+      if (!progress || progress > 0.6) return // 0 while it waits for its delay
       const box = ring.getBoundingClientRect()
       const area = canvas!.getBoundingClientRect()
       const n = Math.min(Math.round(dt * 130 + Math.random()), MAX_SPARKS - sparks.length)

@@ -270,7 +270,7 @@ p { margin: 0; }
 .doll__col { display: flex; flex-direction: column; gap: 6px; z-index: 1; }
 .doll__center { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 100%; }
 .doll__render {
-  position: absolute; left: 50%; top: 0; height: 100%; width: auto; max-width: none; transform: translateX(-50%);
+  position: absolute; left: 50%; top: 0; height: 100%; width: auto; aspect-ratio: 4 / 3; max-width: none; transform: translateX(-50%);
   pointer-events: none; filter: drop-shadow(0 10px 30px rgb(0 0 0 / 0.8));
   -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent); mask-image: linear-gradient(180deg, #000 70%, transparent);
 }
@@ -303,6 +303,15 @@ p { margin: 0; }
 .doll--intro .doll__render { animation: summoned 0.9s cubic-bezier(0.23, 1, 0.32, 1) 0.2s backwards; }
 .doll--intro .slot { animation: slot-lit 0.45s cubic-bezier(0.23, 1, 0.32, 1) calc(0.35s + var(--order) * 45ms) backwards; }
 .doll--waiting :is(.doll__ring, .doll__render) { animation-play-state: paused; }
+/* Coming from the group photo, the figure flies in as a view transition instead, and the ring waits for it to land. */
+.doll--arriving .doll__render { animation: none; view-transition-name: figure; }
+.doll--arriving .doll__ring { animation-delay: 0.45s; }
+.doll--arriving .slot { animation-delay: calc(0.55s + var(--order) * 45ms); }
+::view-transition-group(figure) { animation-duration: 0.65s; animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+::view-transition-old(figure), ::view-transition-new(figure) { animation-duration: 0.65s; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
 @keyframes ring-spread {
   from { opacity: 0; transform: translateX(-50%) scale(0.3); }
   25% { opacity: 1; }

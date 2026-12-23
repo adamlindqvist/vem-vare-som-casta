@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BOTTOM_SLOTS, LEFT_SLOTS, RIGHT_SLOTS, classColor, classIcon } from '../lib/wow'
+import { isArriving, land } from '../lib/flight'
 import { formatNumber } from '../lib/format'
 import { Embers } from './Embers'
 import { ItemSlot } from './ItemSlot'
@@ -15,12 +16,14 @@ export function PaperDoll({ character: c }: { character: Character }) {
   const render = c.media.main
   const [view, setView] = useState<'image' | '3d' | 'failed'>('image')
   const failed = useCallback(() => setView('failed'), [])
-  const [intro] = useState(() => !introduced.has(c.slug))
+  const [arriving] = useState(() => isArriving(c.slug))
+  const [intro] = useState(() => arriving || !introduced.has(c.slug))
   // The intro holds until the render has loaded, so the character doesn't pop in after it.
   const renderRef = useRef<HTMLImageElement>(null)
   const [waiting, setWaiting] = useState(false)
   useEffect(() => {
     introduced.add(c.slug)
+    land()
     if (renderRef.current && !renderRef.current.complete) setWaiting(true)
   }, [c.slug])
   const facts: [string, string][] = []
@@ -30,7 +33,7 @@ export function PaperDoll({ character: c }: { character: Character }) {
   if (c.achievements?.total != null) facts.push(['Achievements', formatNumber(c.achievements.total)])
 
   return (
-    <div className={`doll${intro ? ' doll--intro' : ''}${waiting ? ' doll--waiting' : ''}`} style={{ ['--class' as string]: classColor(c.classId) }} aria-label="Gear" role="group">
+    <div className={`doll${intro ? ' doll--intro' : ''}${arriving ? ' doll--arriving' : ''}${waiting ? ' doll--waiting' : ''}`} style={{ ['--class' as string]: classColor(c.classId) }} aria-label="Gear" role="group">
       <Embers tint={classColor(c.classId)} />
       <div className="doll__col">
         {LEFT_SLOTS.map((s, i) => (
