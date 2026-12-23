@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { catchTime, catches, findMember, recordCatches, today, weekOf, weeklyWinners, type Catch } from '../lib/fishing'
 import { dayAgo, formatDate, formatDateTime, formatNumber, fullName, stockholmDay, stockholmTime } from '../lib/format'
-import { useOnScreen } from '../lib/useInView'
+import { useInView } from '../lib/useInView'
 import { classColor, classIcon, iconUrl, qualityColor } from '../lib/wow'
 import { AchievementName } from './AchievementTooltip'
 import { FloatingTooltip, useTooltip } from './Tooltip'
@@ -436,10 +436,21 @@ function fishLines(members: RosterMember[], builtAt: number, slug?: string): Lin
   return out
 }
 
-/** One line. A level-up goes "Ding!" in gold every time it comes into view. */
-function Row({ line: l, now }: { line: Line; now: number }) {
+/** Level-ups that have gone "Ding!" since the page was loaded, per feed (`id` on Row). */
+const dinged = new Set<string>()
+/** Below the sticky header and above the bottom fifth of the window, where people look. */
+const DING_AREA = '-64px 0px -20% 0px'
+
+/** One line. A level-up goes "Ding!" in gold when it's scrolled into view, once per page load. */
+function Row({ line: l, now, id }: { line: Line; now: number; id: string }) {
   const ref = useRef<HTMLLIElement>(null)
-  const ding = useOnScreen(ref) && !!l.levelUp
+  // Not all of it (1): rounding can keep the share just below that.
+  const inView = useInView(ref, 0.95, DING_AREA)
+  const [before] = useState(() => dinged.has(id))
+  const ding = inView && !!l.levelUp && !before
+  useEffect(() => {
+    if (ding) dinged.add(id)
+  }, [ding, id])
   return (
     <li ref={ref} className={ding ? 'is-ding' : undefined}>
       <span className="feed__text">
@@ -484,7 +495,7 @@ export function GuildFeed({ events, members, builtAt, slug }: { events: GuildEve
         <>
           <ul className="feed">
             {(all ? lines : short).map((l) => (
-              <Row key={l.key} line={l} now={now} />
+              <Row key={l.key} line={l} now={now} id={`${slug ?? ''}:${l.key}`} />
             ))}
           </ul>
           {lines.length > short.length && (

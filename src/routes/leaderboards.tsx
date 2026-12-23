@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, createFileRoute, useHydrated, useNavigate } from '@tanstack/react-router'
+import { useRef } from 'react'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { UpdatedAt } from '../components/UpdatedAt'
 import { loadLeaderboards } from '../lib/data'
 import { formatNumber, fullName } from '../lib/format'
-import { reducedMotion, useInView } from '../lib/useInView'
+import { useInView } from '../lib/useInView'
 import { classColor, classIcon } from '../lib/wow'
 import type { Leaderboard, LeaderRow } from '../lib/types'
 
@@ -21,60 +21,7 @@ const dayMonth = (date: string) =>
   // "6 dec." → "6 dec", so it can end a sentence.
   new Date(`${date}T00:00:00Z`).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(/\.$/, '')
 
-const COUNT_MS = 900
-/** Numbers already on screen this long after the page started loading are being read, so they stay put. */
-const TOO_LATE_MS = 1000
-
-/** Counts up from 0 the first time its board comes into view. Screen readers always get the real number. */
-function CountUp({ value, inView }: { value: number; inView: boolean }) {
-  const ref = useRef<HTMLSpanElement>(null)
-  const prerendered = useRef(!useHydrated())
-  const [shown, setShown] = useState<number | null>(null)
-  const phase = useRef<'new' | 'waiting' | 'done'>('new')
-
-  useEffect(() => {
-    if (phase.current !== 'new') return
-    const box = ref.current!.getBoundingClientRect()
-    const visible = box.top < window.innerHeight && box.bottom > 0
-    // inView already: a row that came in when the period was switched.
-    if (reducedMotion() || inView || (visible && prerendered.current && performance.now() > TOO_LATE_MS)) {
-      phase.current = 'done'
-      return
-    }
-    phase.current = 'waiting'
-    setShown(0)
-    // Only decided once, when the row first shows.
-  }, [])
-
-  useEffect(() => {
-    if (!inView || phase.current !== 'waiting') return
-    let frame = 0
-    const start = performance.now()
-    const tick = (now: number) => {
-      const t = Math.min(Math.max((now - start) / COUNT_MS, 0), 1)
-      setShown(t < 1 ? Math.round(value * (1 - (1 - t) ** 3)) : null)
-      if (t < 1) frame = requestAnimationFrame(tick)
-      else phase.current = 'done'
-    }
-    frame = requestAnimationFrame(tick)
-    return () => {
-      // Switched period mid-count: show the new number straight away.
-      cancelAnimationFrame(frame)
-      phase.current = 'done'
-      setShown(null)
-    }
-  }, [inView, value])
-
-  const text = formatNumber(value)
-  return (
-    <span ref={ref} className="board__value" style={{ minWidth: `${text.length}ch` }}>
-      <span className="visually-hidden">{text}</span>
-      <span aria-hidden="true">{formatNumber(shown ?? value)}</span>
-    </span>
-  )
-}
-
-function Row({ r, place, inView }: { r: LeaderRow; place: number; inView: boolean }) {
+function Row({ r, place }: { r: LeaderRow; place: number }) {
   return (
     <li className={place === 1 ? 'board__row board__row--first' : 'board__row'}>
       <span className="board__place">{place}</span>
@@ -82,7 +29,7 @@ function Row({ r, place, inView }: { r: LeaderRow; place: number; inView: boolea
         {classIcon(r.classId) && <img src={classIcon(r.classId)!} alt="" loading="lazy" />}
         {fullName(r.name, r.surname)}
       </Link>
-      <CountUp value={r.value} inView={inView} />
+      <span className="board__value">{formatNumber(r.value)}</span>
     </li>
   )
 }
@@ -101,7 +48,7 @@ function Board({ b, period }: { b: Leaderboard; period: Period }) {
         <ol className="board__rows">
           {/* Equal values share a place. */}
           {rows.map((r, i) => (
-            <Row key={r.slug} r={r} place={rows.findIndex((x) => x.value === r.value) + 1 || i + 1} inView={inView} />
+            <Row key={r.slug} r={r} place={rows.findIndex((x) => x.value === r.value) + 1 || i + 1} />
           ))}
         </ol>
       )}
