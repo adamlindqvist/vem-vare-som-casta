@@ -103,11 +103,13 @@ export function GroupPhoto({ members }: { members: RosterMember[] }) {
           className={`group-photo__row${i === 0 && rows.length > 1 ? ' group-photo__row--back' : ''}`}
           style={{ '--n': row.length } as React.CSSProperties}
         >
-          {centerOut(row).map((m) => (
+          {centerOut(row).map((m, pos) => (
             <figure
               className={`group-photo__figure${hovered === m.slug ? ' is-hovered' : ''}`}
               key={m.slug}
               data-slug={m.slug}
+              // Steps from the middle, for the front page intro (.stage--intro).
+              style={{ '--from-center': Math.abs(pos - (row.length - 1) / 2) } as React.CSSProperties}
             >
               <img
                 src={m.render}

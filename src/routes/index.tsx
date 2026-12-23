@@ -1,5 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 import { DataNotices } from '../components/Notices'
+import { Embers } from '../components/Embers'
 import { GroupPhoto } from '../components/GroupPhoto'
 import { UpdatedAt } from '../components/UpdatedAt'
 import { GuildFeed } from '../components/GuildFeed'
@@ -22,7 +24,13 @@ export const Route = createFileRoute('/')({
 function Hero({ name, faction, ruleset }: { name: string; faction: string; ruleset: string }) {
   return (
     <section className="hero">
-      <h1 className="hero__name">{name}</h1>
+      <div className="forge">
+        <h1 className="hero__name">{name}</h1>
+        {/* The same text white-hot, only seen where the burning edge passes during the intro. */}
+        <span className="hero__name forge__heat" aria-hidden="true">
+          {name}
+        </span>
+      </div>
       <p className="hero__tagline">{guildConfig.tagline}</p>
       <div className="hero__badges">
         <span className={`badge ${faction === 'Alliance' ? 'badge--alliance' : 'badge--horde'}`}>{faction}</span>
@@ -93,8 +101,15 @@ function WhatsNew() {
   )
 }
 
+/** The intro plays once per page load, not every time someone comes back to the front page from another page. */
+let introPlayed = false
+
 function Home() {
   const data = Route.useLoaderData()
+  const [intro] = useState(() => !introPlayed)
+  useEffect(() => {
+    introPlayed = true
+  }, [])
   const { members, guild } = data
   const counts = Object.entries(
     members.reduce<Record<number, number>>((acc, m) => ((acc[m.classId] = (acc[m.classId] ?? 0) + 1), acc), {}),
@@ -106,8 +121,11 @@ function Home() {
   return (
     <main className="page">
       <DataNotices meta={data} />
-      <Hero name={guild.name} faction={guild.faction ?? guildConfig.faction} ruleset={guild.ruleset ?? guildConfig.ruleset} />
-      <GroupPhoto members={members} />
+      <div className={`stage${intro ? ' stage--intro' : ''}`}>
+        <Embers />
+        <Hero name={guild.name} faction={guild.faction ?? guildConfig.faction} ruleset={guild.ruleset ?? guildConfig.ruleset} />
+        <GroupPhoto members={members} />
+      </div>
       <div className="home-grid">
         <div className="home-main">
           <GuildFeed events={data.events} members={members} builtAt={data.builtAt} />
