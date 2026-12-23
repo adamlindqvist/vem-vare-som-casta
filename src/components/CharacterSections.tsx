@@ -17,7 +17,7 @@ export function CharacterSections({ character: c, talentLayout, feed }: { charac
     <div className="char-grid">
       <div className="char-grid__side">
         <Section title="Gear">
-          <PaperDoll character={c} />
+          <PaperDoll key={c.slug} character={c} />
         </Section>
         <Section title="Stats">
           <Stats c={c} />

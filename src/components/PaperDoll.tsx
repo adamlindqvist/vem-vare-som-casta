@@ -1,9 +1,13 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { BOTTOM_SLOTS, LEFT_SLOTS, RIGHT_SLOTS, classColor, classIcon } from '../lib/wow'
 import { formatNumber } from '../lib/format'
+import { Embers } from './Embers'
 import { ItemSlot } from './ItemSlot'
 import { ModelViewer } from './ModelViewer'
 import type { Character } from '../lib/types'
+
+/** Characters whose intro has played since the page loaded, so going back to one doesn't replay it. */
+const introduced = new Set<string>()
 
 /** The in-game character sheet: gear icons down both sides, weapons underneath, the character in the middle. */
 export function PaperDoll({ character: c }: { character: Character }) {
@@ -11,6 +15,14 @@ export function PaperDoll({ character: c }: { character: Character }) {
   const render = c.media.main
   const [view, setView] = useState<'image' | '3d' | 'failed'>('image')
   const failed = useCallback(() => setView('failed'), [])
+  const [intro] = useState(() => !introduced.has(c.slug))
+  // The intro holds until the render has loaded, so the character doesn't pop in after it.
+  const renderRef = useRef<HTMLImageElement>(null)
+  const [waiting, setWaiting] = useState(false)
+  useEffect(() => {
+    introduced.add(c.slug)
+    if (renderRef.current && !renderRef.current.complete) setWaiting(true)
+  }, [c.slug])
   const facts: [string, string][] = []
   if (c.itemLevel != null) facts.push(['Item level', String(c.itemLevel)])
   if (c.pvp?.honorableKills != null) facts.push(['Honorable kills', formatNumber(c.pvp.honorableKills)])
@@ -18,17 +30,26 @@ export function PaperDoll({ character: c }: { character: Character }) {
   if (c.achievements?.total != null) facts.push(['Achievements', formatNumber(c.achievements.total)])
 
   return (
-    <div className="doll" style={{ ['--class' as string]: classColor(c.classId) }} aria-label="Gear" role="group">
+    <div className={`doll${intro ? ' doll--intro' : ''}${waiting ? ' doll--waiting' : ''}`} style={{ ['--class' as string]: classColor(c.classId) }} aria-label="Gear" role="group">
+      <Embers tint={classColor(c.classId)} />
       <div className="doll__col">
-        {LEFT_SLOTS.map((s) => (
-          <ItemSlot key={s} slot={s} item={bySlot.get(s)} />
+        {LEFT_SLOTS.map((s, i) => (
+          <ItemSlot key={s} slot={s} item={bySlot.get(s)} order={i} />
         ))}
       </div>
       <div className="doll__center">
+        <span className="doll__ring" aria-hidden="true" />
         {view === '3d' && c.model ? (
           <ModelViewer model={c.model} onError={failed} />
         ) : render ? (
-          <img className="doll__render" src={render} alt={`${c.name} i nuvarande gear`} />
+          <img
+            ref={renderRef}
+            className="doll__render"
+            src={render}
+            alt={`${c.name} i nuvarande gear`}
+            onLoad={() => setWaiting(false)}
+            onError={() => setWaiting(false)}
+          />
         ) : (
           <div className="doll__placeholder">
             {classIcon(c.classId) && <img src={classIcon(c.classId)!} alt="" />}
@@ -61,13 +82,13 @@ export function PaperDoll({ character: c }: { character: Character }) {
         )}
       </div>
       <div className="doll__col">
-        {RIGHT_SLOTS.map((s) => (
-          <ItemSlot key={s} slot={s} item={bySlot.get(s)} />
+        {RIGHT_SLOTS.map((s, i) => (
+          <ItemSlot key={s} slot={s} item={bySlot.get(s)} order={i} />
         ))}
       </div>
       <div className="doll__bottom">
-        {BOTTOM_SLOTS.map((s) => (
-          <ItemSlot key={s} slot={s} item={bySlot.get(s)} />
+        {BOTTOM_SLOTS.map((s, i) => (
+          <ItemSlot key={s} slot={s} item={bySlot.get(s)} order={LEFT_SLOTS.length + i} />
         ))}
       </div>
     </div>

@@ -2,13 +2,13 @@ import { FloatingTooltip, useTooltip } from './Tooltip'
 import { EMPTY_SLOT_ICON, SLOT_NAMES, iconUrl, qualityColor } from '../lib/wow'
 import type { Item } from '../lib/types'
 
-/** One gear slot on the paper doll: the icon only, the name and stats in a tooltip next to it. */
-export function ItemSlot({ slot, item }: { slot: string; item?: Item }) {
+/** One gear slot on the paper doll: the icon only, the name and stats in a tooltip next to it. `order` is its turn in the intro. */
+export function ItemSlot({ slot, item, order }: { slot: string; item?: Item; order: number }) {
   const tip = useTooltip<HTMLButtonElement>()
 
   if (!item) {
     return (
-      <div className="slot slot--empty" role="img" aria-label={`${SLOT_NAMES[slot]}, tom`}>
+      <div className="slot slot--empty" style={{ ['--order' as string]: order }} role="img" aria-label={`${SLOT_NAMES[slot]}, tom`}>
         <img src={iconUrl(EMPTY_SLOT_ICON[slot] ?? 'inv_misc_questionmark')} alt="" loading="lazy" />
       </div>
     )
@@ -19,7 +19,7 @@ export function ItemSlot({ slot, item }: { slot: string; item?: Item }) {
       <button
         ref={tip.ref}
         className="slot"
-        style={{ ['--q' as string]: qualityColor(item.quality) }}
+        style={{ ['--q' as string]: qualityColor(item.quality), ['--order' as string]: order }}
         aria-label={`${item.name}, ${item.slotName}`}
         {...tip.props}
       >
