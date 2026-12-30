@@ -288,6 +288,17 @@ p { margin: 0; }
     linear-gradient(180deg, #121823, #0b0f16);
   box-shadow: inset 0 0 0 1px #000, inset 0 0 60px rgb(0 0 0 / 0.6);
 }
+/* The race's home behind the character, from Blizzard's armory. Darker at the edges, so the gear and the facts stay readable. */
+.doll__scene { position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity 0.7s ease-out; pointer-events: none; }
+.doll__scene--ready { opacity: 1; }
+.doll__scene img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.doll__scene::after {
+  content: ''; position: absolute; inset: 0;
+  background:
+    radial-gradient(60% 55% at 50% 42%, color-mix(in srgb, var(--class) 14%, transparent), transparent 70%),
+    linear-gradient(180deg, transparent 60%, rgb(11 15 22 / 0.75));
+  box-shadow: inset 0 0 0 1px #000, inset 0 0 60px rgb(0 0 0 / 0.6);
+}
 .doll__col { display: flex; flex-direction: column; gap: 6px; z-index: 1; }
 .doll__center { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 100%; }
 .doll__render {

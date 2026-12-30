@@ -14,6 +14,15 @@ export const RACES: Record<number, string> = {
   1: 'Human', 2: 'Orc', 3: 'Dwarf', 4: 'Night Elf', 5: 'Undead', 6: 'Tauren', 7: 'Gnome', 8: 'Troll',
 }
 
+/** Races with a backdrop on Blizzard's own armory. Gnomes share the dwarves' picture there, and trolls the orcs'. */
+const RACE_SCENES = ['human', 'orc', 'dwarf', 'night_elf', 'undead', 'tauren', 'gnome', 'troll', 'skyborne']
+
+/** The backdrop behind a character on Blizzard's armory, or null for a race without one. Skyborne have several names ("Windshaper Skyborne"). */
+export function raceScene(raceName: string) {
+  const key = raceName.toLowerCase().replace(/^.* (?=skyborne$)/, '').replace(/ /g, '_')
+  return RACE_SCENES.includes(key) ? `https://render.worldofwarcraft.com/profile-backgrounds/v2/armory_bg_race_${key}.jpg` : null
+}
+
 export function classColor(classId: number) {
   return CLASSES[classId]?.color ?? '#d8cdb4'
 }
