@@ -2,6 +2,7 @@ import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { Lost } from '../components/Lost'
 import { CharacterSections } from '../components/CharacterSections'
 import { DataNotices } from '../components/Notices'
+import { RaceScene } from '../components/RaceScene'
 import { UpdatedAt } from '../components/UpdatedAt'
 import { GuildFeed } from '../components/GuildFeed'
 import { loadCharacter, loadEvents, loadRoster, loadTalents } from '../lib/data'
@@ -41,6 +42,7 @@ function CharacterPage() {
 
   return (
     <main className="page">
+      <RaceScene key={c.raceName} raceName={c.raceName} />
       <DataNotices meta={data} />
       <header className="char-head">
         {portrait && <img className="char-head__portrait" src={portrait} alt="" />}

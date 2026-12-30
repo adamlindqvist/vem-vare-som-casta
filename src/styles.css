@@ -25,6 +25,8 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  position: relative;
+  isolation: isolate;
   background:
     radial-gradient(1100px 520px at 50% -160px, rgb(179 38 30 / 0.16), transparent 70%),
     var(--bg);
@@ -262,6 +264,22 @@ p { margin: 0; }
 @media (max-width: 640px) { .roster .hide-sm { display: none; } }
 
 /* ---------- Character ---------- */
+/* The race's home across the top of the page, from Blizzard's armory (RaceScene.tsx). It fades into the page color, and is
+   darkest behind the name so the text stays readable. */
+.scene {
+  position: absolute; top: 0; left: 0; right: 0; height: clamp(860px, 77.5vw, 1250px); z-index: -1; overflow: hidden; pointer-events: none;
+  opacity: 0; transition: opacity 0.7s ease-out;
+  -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent); mask-image: linear-gradient(180deg, #000 45%, transparent);
+}
+.scene--ready { opacity: 1; }
+.scene img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(10 13 19 / 0.55), rgb(10 13 19 / 0.2) 420px); }
+/* Small gray text needs more contrast on top of the picture. */
+.scene ~ .char-head, .scene ~ .char-grid .sheet-section__sub { --muted: #cdc3ae; text-shadow: 0 1px 3px rgb(0 0 0 / 0.8); }
+.scene ~ .char-head .badge { background-color: rgb(10 13 19 / 0.6); border-color: rgb(255 255 255 / 0.18); }
+.scene ~ .char-head .badge--horde { background-color: rgb(60 14 12 / 0.75); border-color: #8a2a23; }
+.scene ~ .char-head .badge--alliance { background-color: rgb(16 34 78 / 0.75); border-color: #2c55a3; }
+.scene ~ .char-head .badge--honorary { border-color: var(--bronze); }
 .char-head { display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap; margin-bottom: 2rem; }
 .char-head__portrait { width: 84px; height: 84px; border-radius: 6px; border: 2px solid var(--bronze); background: var(--panel); object-fit: cover; }
 .char-head__text { flex: 1; min-width: 240px; }
@@ -288,16 +306,12 @@ p { margin: 0; }
     linear-gradient(180deg, #121823, #0b0f16);
   box-shadow: inset 0 0 0 1px #000, inset 0 0 60px rgb(0 0 0 / 0.6);
 }
-/* The race's home behind the character, from Blizzard's armory. Darker at the edges, so the gear and the facts stay readable. */
-.doll__scene { position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity 0.7s ease-out; pointer-events: none; }
-.doll__scene--ready { opacity: 1; }
-.doll__scene img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
-.doll__scene::after {
-  content: ''; position: absolute; inset: 0;
+/* In front of the race's backdrop: only a light shade, so the character stands in the scene. */
+.doll--open {
   background:
-    radial-gradient(60% 55% at 50% 42%, color-mix(in srgb, var(--class) 14%, transparent), transparent 70%),
-    linear-gradient(180deg, transparent 60%, rgb(11 15 22 / 0.75));
-  box-shadow: inset 0 0 0 1px #000, inset 0 0 60px rgb(0 0 0 / 0.6);
+    radial-gradient(60% 55% at 50% 42%, color-mix(in srgb, var(--class) 12%, transparent), transparent 70%),
+    linear-gradient(180deg, rgb(11 15 22 / 0.1) 55%, rgb(11 15 22 / 0.7));
+  box-shadow: inset 0 0 40px rgb(0 0 0 / 0.45);
 }
 .doll__col { display: flex; flex-direction: column; gap: 6px; z-index: 1; }
 .doll__center { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 100%; }
