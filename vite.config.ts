@@ -13,9 +13,10 @@ export default defineConfig(({ mode }) => {
   // Every page is listed here with its plain (unencoded) path, which is the folder name GitHub Pages looks up.
   // Members without saved data yet get no page; their roster link falls through to 404.html.
   const newsPages = readdirSync('content/news').filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3))
-  const members: string[] = existsSync('public/data/roster.json')
-    ? JSON.parse(readFileSync('public/data/roster.json', 'utf8')).members.map((m: { slug: string }) => m.slug)
-    : []
+  const roster: { members: { slug: string }[]; honorary: { slug: string }[] } = existsSync('public/data/roster.json')
+    ? JSON.parse(readFileSync('public/data/roster.json', 'utf8'))
+    : { members: [], honorary: [] }
+  const members = [...roster.members, ...roster.honorary].map((m) => m.slug)
   const characterPages = members.filter((slug) => existsSync(`public/data/character/${slug}.json`))
 
   return {

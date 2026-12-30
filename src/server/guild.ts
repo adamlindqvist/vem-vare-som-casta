@@ -4,10 +4,27 @@ import { serverConfig } from './config'
 import { LOOKUPS_KEY, className, raceName, resolveLookups } from './lookups'
 import { demoRoster } from './mock'
 import { guildConfig } from '../guild.config'
-import type { GuildInfo, RosterData, RosterMember } from '../lib/types'
+import type { Character, GuildInfo, HonoraryMember, RosterData, RosterMember } from '../lib/types'
 
 export type StoredRoster = { guild: GuildInfo; members: RosterMember[] }
 export const rosterKey = () => `roster:${serverConfig.guildSlug}`
+
+/** The honorary members' slugs, without those who are in the guild. */
+export function honorarySlugs(members: RosterMember[]): string[] {
+  const inGuild = new Set(members.map((m) => m.slug))
+  return [...new Set(guildConfig.honorary.map((s) => s.trim().toLowerCase()))].filter((s) => s && !inGuild.has(s))
+}
+
+export const toHonorary = (c: Character): HonoraryMember => ({
+  slug: c.slug,
+  name: c.name,
+  surname: c.surname,
+  level: c.level,
+  classId: c.classId,
+  className: c.className,
+  raceName: c.raceName,
+})
+
 const text = (v: any) => (typeof v === 'string' ? v : v?.name ?? null)
 
 async function fetchRoster(lookupsEntry: Entry<any> | undefined, writes: Writes): Promise<StoredRoster> {
@@ -74,7 +91,7 @@ export async function loadRoster(opts: { force?: boolean } = {}): Promise<Entry<
   }
 }
 
-export async function getRoster(opts: { force?: boolean } = {}): Promise<RosterData> {
+export async function getRoster(opts: { force?: boolean } = {}): Promise<Omit<RosterData, 'honorary'>> {
   if (serverConfig.demo) return { ...demoRoster(), fetchedAt: Date.now() - 12 * 60_000, stale: false, demo: true }
 
   const [roster, levels] = await Promise.all([loadRoster(opts), getPrefix('level:')])

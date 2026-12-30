@@ -84,6 +84,7 @@ p { margin: 0; }
 
 .badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.6rem; border-radius: 99px; border: 1px solid var(--line); font-size: 0.85rem; color: var(--muted); }
 .badge--horde { border-color: #6d1a15; background: rgb(179 38 30 / 0.14); color: #f2a59e; }
+.badge--honorary { border-color: var(--bronze); color: var(--gold); }
 .badge--alliance { border-color: #1d3d78; background: rgb(40 90 200 / 0.14); color: #9fbdf2; }
 
 .notice { border: 1px solid var(--bronze); background: rgb(233 180 76 / 0.07); padding: 0.7rem 1rem; border-radius: var(--radius-m); font-size: 0.95rem; margin-bottom: 1.5rem; }
@@ -216,6 +217,7 @@ p { margin: 0; }
 .feed__text { min-width: 0; overflow-wrap: anywhere; }
 .feed__who { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700; vertical-align: bottom; }
 .feed__who img { width: 18px; height: 18px; border-radius: 2px; border: 1px solid #000; }
+.feed__honorary { margin: 0 0.1rem; padding: 0 0.45rem; border: 1px solid var(--line); border-radius: 99px; font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
 .feed__achievement { color: var(--text); }
 .feed__first { margin-left: 0.15rem; padding: 0 0.45rem; border: 1px solid var(--gold); border-radius: 99px; font-size: 0.8rem; color: var(--gold-bright); white-space: nowrap; }
 .feed__first:hover { text-decoration: none; background: rgb(233 180 76 / 0.12); }
@@ -251,6 +253,8 @@ p { margin: 0; }
 .roster td { padding: 0.55rem 1rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .roster tr:last-child td { border-bottom: 0; }
 .roster tbody tr:hover { background: var(--panel-raised); }
+.honorary { margin-top: 2.5rem; }
+.honorary > .muted { margin-bottom: 1rem; }
 .roster .num { text-align: right; font-variant-numeric: tabular-nums; width: 4rem; }
 .member { display: flex; align-items: center; gap: 0.7rem; font-weight: 700; }
 .member img { width: 30px; height: 30px; border-radius: 3px; border: 1px solid #000; box-shadow: 0 0 0 1px var(--bronze); }

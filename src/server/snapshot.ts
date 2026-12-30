@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { Writes, getPrefix } from './db'
 import { serverConfig } from './config'
 import { getCharacter } from './character'
-import { getRoster, loadRoster } from './guild'
+import { getRoster, honorarySlugs, loadRoster, toHonorary } from './guild'
 import { resolveTalentLayouts } from './talents'
 import { captureModels } from './modelviewer'
 import { buildLeaderboards, weekBases } from './leaderboards'
@@ -12,13 +12,15 @@ import { firstsData, mergeFirsts, updateFirsts } from './firsts'
 import { demoAchievements, resolveAchievements, withAchievementRefs, withFirstIcons } from './achievements'
 import { buildCrafting } from './crafting'
 import { demoRecipes, resolveRecipes } from './recipes'
+import { demoHonorary } from './mock'
 import { changeEvents, demoChangeEvents, leadEvents, weeklyWinnerEvents } from './changes'
 import type { AchievementDetails, Character, CraftingData, GuildEvent, GuildFirst } from '../lib/types'
 
 /**
  * Run by `npm run fetch-data` (scripts/fetch-data.mjs) before each build, hourly in the deploy workflow.
  *
- * 1. Fetches the roster.
+ * 1. Fetches the roster. Honorary members (guildConfig.honorary) are added to it here: they get pages and feed lines,
+ *    but steps 6–8, the holders in step 10 and joins and leaves are for the guild only.
  * 2. Refreshes the members with the oldest data, at most CHARACTERS_PER_RUN, to go easy on the API quota.
  * 3. Writes the JSON files the pages load: roster.json and character/<slug>.json for every member
  *    with saved data. Members not refreshed this run use their saved data (no API calls).
@@ -45,18 +47,22 @@ export async function writeSnapshot(outDir: string) {
 
   if (serverConfig.demo) {
     const roster = await getRoster()
-    write('roster.json', roster)
     const loaded = []
+    // First, so their made-up events are new enough for the front page.
+    const honorary = [demoHonorary()]
+    for (const character of honorary) loaded.push({ slug: character.slug, c: { ...(await getCharacter(character.slug)), character } })
     for (const m of roster.members) loaded.push({ slug: m.slug, c: await getCharacter(m.slug) })
+    write('roster.json', { ...roster, honorary: honorary.map(toHonorary) })
     const achievements = demoAchievements(loaded.flatMap(({ c }) => c.character ?? []))
     write('achievements.json', achievements)
-    const chars: Character[] = []
+    const everyone: Character[] = []
     for (const { slug, c: raw } of loaded) {
       const c = raw.character ? { ...raw, character: withAchievementRefs(raw.character, achievements) } : raw
       write(`character/${slug}.json`, c.character ? { ...c, character: withoutRecipes(c.character) } : c)
-      if (c.character) chars.push(c.character)
+      if (c.character) everyone.push(c.character)
     }
-    const demoPages = new Set(chars.map((c) => c.slug))
+    const chars = everyone.filter((c) => !c.honorary)
+    const demoPages = new Set(everyone.map((c) => c.slug))
     const demoFirsts = firstsData(mergeFirsts(chars, {}, null).records, demoPages, Date.now() - 30 * 24 * 3600_000)
     write('firsts.json', withFirstIcons(demoFirsts, achievements))
     // Demo: pretend the week began with 90% of today's numbers.
@@ -66,7 +72,7 @@ export async function writeSnapshot(outDir: string) {
     const demoCrafting = buildCrafting(chars)
     for (const [file, details] of demoRecipes(demoCrafting)) write(`recipes/${file}.json`, details)
     write('crafting.json', demoCrafting)
-    writeFeed(write, chars, demoChangeEvents(chars, demoBoards), demoPages, demoFirsts.firsts, demoCrafting)
+    writeFeed(write, everyone, demoChangeEvents(everyone, demoBoards), demoPages, demoFirsts.firsts, demoCrafting)
     console.log(`[data] demo data for ${roster.members.length} members (demo mode: no Blizzard API key, or DEMO_MODE=true)`)
     return
   }
@@ -77,8 +83,10 @@ export async function writeSnapshot(outDir: string) {
   // Oldest first. "checked" is set on every attempt, so characters not on the armory yet
   // (under level 10, never logged out) wait for their turn instead of being tried first every run.
   const checked = await getPrefix('checked:')
-  const due = data.members
-    .map((m) => ({ slug: m.slug, at: checked.get(checkedKey(m.slug))?.fetchedAt ?? 0 }))
+  const honorary = honorarySlugs(data.members)
+  const slugs = [...data.members.map((m) => m.slug), ...honorary]
+  const due = slugs
+    .map((slug) => ({ slug, at: checked.get(checkedKey(slug))?.fetchedAt ?? 0 }))
     .filter((m) => Date.now() - m.at > serverConfig.characterTtl)
     .sort((a, b) => a.at - b.at)
     .slice(0, serverConfig.charactersPerRun)
@@ -109,9 +117,11 @@ export async function writeSnapshot(outDir: string) {
   // Render per member, for the group photo on the front page.
   const renders = new Map<string, string>()
   const characters = []
-  for (const m of data.members) {
-    const c = await getCharacter(m.slug, { offline: true })
-    if (c.character) characters.push({ ...c, character: c.character })
+  for (const slug of slugs) {
+    const c = await getCharacter(slug, { offline: true })
+    const isHonorary = honorary.includes(slug)
+    if (c.character) characters.push({ ...c, character: { ...c.character, ...(isHonorary && { honorary: true }) } })
+    else if (isHonorary) console.warn(`[data] honorary member "${slug}" has no data. Check the name in guild.config.ts; they must be level 10 and have logged out once.`)
   }
   // Before the pages' files: they show each achievement's icon.
   const achievements: AchievementDetails = await resolveAchievements(characters.map((c) => c.character)).catch((e) => {
@@ -136,21 +146,20 @@ export async function writeSnapshot(outDir: string) {
   write('roster.json', {
     ...roster,
     members: roster.members.map((m) => ({ ...m, render: renders.get(m.slug) ?? null })),
+    honorary: characters.flatMap(({ character: c }) => (c.honorary ? [toHonorary(c)] : [])),
     stale: roster.stale || stale,
   })
 
   const pageSlugs = new Set(characters.map((c) => c.character.slug))
-  const firsts = await updateFirsts(
-    characters.map((c) => c.character),
-    pageSlugs,
-  )
+  const everyone = characters.map((c) => c.character)
+  const chars = everyone.filter((c) => !c.honorary)
+  const firsts = await updateFirsts(chars, pageSlugs)
   write('firsts.json', withFirstIcons(firsts, achievements))
 
-  const chars = characters.map((c) => c.character)
   const boards = buildLeaderboards(chars, await weekBases(chars))
   write('leaderboards.json', boards)
   // In this order: all three save the change events.
-  const changes = await changeEvents(chars)
+  const changes = await changeEvents(everyone)
   const weekly = await weeklyWinnerEvents(boards)
   const leads = await leadEvents(boards)
   // Recipe details first: they add each recipe's icon to crafting.json and the feed.
@@ -161,13 +170,13 @@ export async function writeSnapshot(outDir: string) {
   })
   for (const [file, details] of recipeFiles) write(`recipes/${file}.json`, details)
   write('crafting.json', crafting)
-  writeFeed(write, chars, [...(await rosterEvents(data.members)), ...changes, ...weekly, ...leads], pageSlugs, firsts.firsts, crafting)
+  writeFeed(write, everyone, [...(await rosterEvents(data.members)), ...changes, ...weekly, ...leads], pageSlugs, firsts.firsts, crafting)
 
   // Talent tree layouts, one file per class. Pages without one list the talents instead.
   const layouts = await resolveTalentLayouts(classIds)
   for (const [classId, layout] of layouts) write(`talents/${classId}.json`, layout)
   console.log(
-    `[data] refreshed ${due.length - failed.size} of ${data.members.length} members` +
+    `[data] refreshed ${due.length - failed.size} of ${slugs.length} members` +
       `${failed.size ? `, ${failed.size} failed` : ''}; ${pages} character pages; talent trees for ${layouts.size} classes`,
   )
 }
@@ -182,7 +191,9 @@ function writeFeed(
 ) {
   const since = feedSince()
   const events = [...stored, ...chars.flatMap((c) => [...levelEvents(c, since), ...achievementEvents(c, since)])]
-  write('events.json', { events: withRecipeRefs(buildFeed(markFirsts(events, firsts, since), pages), crafting) })
+  const honorary = new Set(chars.filter((c) => c.honorary).map((c) => c.slug))
+  const feed = buildFeed(markFirsts(events, firsts, since), pages).map((e) => (honorary.has(e.slug) ? { ...e, honorary: true } : e))
+  write('events.json', { events: withRecipeRefs(feed, crafting) })
 }
 
 /**

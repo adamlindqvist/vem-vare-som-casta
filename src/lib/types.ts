@@ -29,7 +29,10 @@ export type GuildInfo = {
   createdAt: number | null
 }
 
-export type RosterData = Meta & { guild: GuildInfo; members: RosterMember[] }
+/** A friend outside the guild (guildConfig.honorary); from the character's own data, since the guild roster doesn't have them. */
+export type HonoraryMember = Omit<RosterMember, 'raceId' | 'rank' | 'render'>
+
+export type RosterData = Meta & { guild: GuildInfo; members: RosterMember[]; honorary: HonoraryMember[] }
 
 export type ColoredText = { text: string; color?: string }
 
@@ -150,6 +153,8 @@ export type Character = {
   gender: string | null
   faction: string | null
   guild: string | null
+  /** Not in the guild, but listed in guildConfig.honorary. */
+  honorary?: boolean
   ruleset: string | null
   achievementPoints: number | null
   itemLevel: number | null
@@ -195,6 +200,8 @@ export type GuildEvent = {
   surname: string | null
   classId: number
   link: boolean
+  /** From an honorary member (guildConfig.honorary): marked in the feed and never on a line with guild members. */
+  honorary?: boolean
   level?: number
   achievement?: string
   /** For the achievement's tooltip; missing when its id isn't known. */
@@ -223,7 +230,9 @@ export type GuildEvent = {
   /** How someone died since the last run (a key of DEATH_STATS in src/server/changes.ts, or "gank"), and how many times; for worldkill, Alliance killed. */
   death?: string
   count?: number
-  /** For worldkill: times killed by Alliance out in the world in the same run. */
+  /** For worldkill and gank: who they fought, when it isn't Alliance (honorary members can be Alliance themselves). */
+  foe?: 'Horde'
+  /** For worldkill: times killed by the other faction out in the world in the same run. */
   died?: number
   /** Which statistic passed `count`, for milestone (a key of MILESTONES in src/server/changes.ts). For mount, `count` is how many they own. */
   stat?: string

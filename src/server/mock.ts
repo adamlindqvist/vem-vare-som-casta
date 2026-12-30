@@ -253,3 +253,9 @@ export function demoCharacter(slug: string): Character | null {
     },
   }
 }
+
+/** One honorary member: Alliance on a PvE realm, in a guild of their own. */
+export function demoHonorary(): Character {
+  const m = { slug: 'alva-ankarljus', name: 'Alva', surname: 'Ankarljus', classId: 2, className: CLASSES[2].name, raceName: RACES[1] }
+  return { ...demoCharacter('gunnel-grävling')!, ...m, title: null, level: 42, faction: 'Alliance', ruleset: 'PvE', guild: 'Demo Guild', honorary: true }
+}

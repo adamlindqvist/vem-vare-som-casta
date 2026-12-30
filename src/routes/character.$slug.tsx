@@ -52,13 +52,18 @@ function CharacterPage() {
             {c.guild && (
               <>
                 {', '}
-                <Link to="/roster" className="char-head__guild">
-                  &lt;{c.guild}&gt;
-                </Link>
+                {c.honorary ? (
+                  <span>&lt;{c.guild}&gt;</span>
+                ) : (
+                  <Link to="/roster" className="char-head__guild">
+                    &lt;{c.guild}&gt;
+                  </Link>
+                )}
               </>
             )}
           </p>
           <div className="char-head__facts">
+            {c.honorary && <span className="badge badge--honorary">Hedersmedlem</span>}
             {c.faction && <span className={`badge ${c.faction === 'Alliance' ? 'badge--alliance' : 'badge--horde'}`}>{c.faction}</span>}
             {c.ruleset && <span className="badge">{c.ruleset}</span>}
             {c.itemLevel != null && <span className="badge">Item level {c.itemLevel}</span>}
@@ -83,7 +88,7 @@ function NotFound() {
   return (
     <Lost>
       <p>
-        Karaktären finns inte. Det finns ingen sida för <strong>{slug.replace(/-/g, ' ')}</strong>. Bara guildmedlemmar får en sida.
+        Karaktären finns inte. Det finns ingen sida för <strong>{slug.replace(/-/g, ' ')}</strong>. Bara guildmedlemmar och hedersmedlemmar får en sida.
         Nya medlemmar dyker upp inom en timme, när de har nått level 10 och loggat ut minst en gång.
       </p>
       <p>

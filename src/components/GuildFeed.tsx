@@ -25,7 +25,7 @@ const MAX_LINES = 60
 const WINDOW = 30 * 24 * 3600_000
 
 /** On a character's own page (`short`) just the first name: it's clear who is meant, and a link would go nowhere. */
-function Who({ e, short }: { e: Pick<GuildEvent, 'slug' | 'name' | 'surname' | 'classId' | 'link'>; short?: boolean }) {
+function Who({ e, short }: { e: Pick<GuildEvent, 'slug' | 'name' | 'surname' | 'classId' | 'link' | 'honorary'>; short?: boolean }) {
   const style = { color: classColor(e.classId) }
   if (short)
     return (
@@ -34,7 +34,7 @@ function Who({ e, short }: { e: Pick<GuildEvent, 'slug' | 'name' | 'surname' | '
       </span>
     )
   const icon = classIcon(e.classId) && <img src={classIcon(e.classId)!} alt="" loading="lazy" />
-  return e.link ? (
+  const name = e.link ? (
     <Link to="/character/$slug" params={{ slug: e.slug }} className="feed__who" style={style}>
       {icon}
       {fullName(e.name, e.surname)}
@@ -44,6 +44,12 @@ function Who({ e, short }: { e: Pick<GuildEvent, 'slug' | 'name' | 'surname' | '
       {icon}
       {fullName(e.name, e.surname)}
     </span>
+  )
+  if (!e.honorary) return name
+  return (
+    <>
+      {name} <span className="feed__honorary">hedersmedlem</span>
+    </>
   )
 }
 
@@ -130,7 +136,7 @@ function Recipes({ e }: { e: GuildEvent }) {
   )
 }
 
-/** [once, several times] for each kind of death; {n} is the count. */
+/** [once, several times] for each kind of death; {n} is the count, {foe} the other faction. */
 const DEATHS: Record<string, [string, string]> = {
   drowned: ['drunknade', 'drunknade {n} gånger'],
   fell: ['föll ihjäl', 'föll ihjäl {n} gånger'],
@@ -139,7 +145,7 @@ const DEATHS: Record<string, [string, string]> = {
   lava: ['dog i lava', 'dog i lava {n} gånger'],
   dungeon: ['dog i en dungeon', 'dog {n} gånger i dungeons'],
   duel: ['förlorade en duell', 'förlorade {n} dueller'],
-  gank: ['blev dödad av Alliance ute i världen', 'blev dödad av Alliance {n} gånger ute i världen'],
+  gank: ['blev dödad av {foe} ute i världen', 'blev dödad av {foe} {n} gånger ute i världen'],
 }
 
 /** Milestones in the game's statistics (MILESTONES in src/server/changes.ts): the words before and after the number. */
@@ -166,7 +172,7 @@ const idleText = (weeks: number | undefined) => (weeks ? `, första level-upen p
 function deathText(e: GuildEvent) {
   const [once, many] = DEATHS[e.death ?? ''] ?? ['dog', 'dog {n} gånger']
   const n = e.count ?? 1
-  return n === 1 ? once : many.replace('{n}', formatNumber(n))
+  return (n === 1 ? once : many.replace('{n}', formatNumber(n))).replace('{foe}', e.foe ?? 'Alliance')
 }
 
 function eventText(e: GuildEvent) {
@@ -231,7 +237,7 @@ function eventText(e: GuildEvent) {
     case 'death':
       return deathText(e)
     case 'worldkill': {
-      const kills = `var med och dödade ${e.count === 1 ? 'en' : formatNumber(e.count ?? 1)} Alliance`
+      const kills = `var med och dödade ${e.count === 1 ? 'en' : formatNumber(e.count ?? 1)} ${e.foe ?? 'Alliance'}`
       const died = e.died ? ` och blev dödad ${e.died === 1 ? 'en gång' : `${formatNumber(e.died)} gånger`}` : ''
       return `${kills}${died} ute i världen`
     }
@@ -284,7 +290,8 @@ function eventText(e: GuildEvent) {
 
 /**
  * What a line is grouped by, within one day: a member's level-ups, a member's new gear, and members who killed the
- * same boss, got the same achievement, joined or left. Null for events that always get their own line.
+ * same boss, got the same achievement, joined or left. Null for events that always get their own line. Honorary members
+ * don't share lines with others: they play elsewhere, so it would read as if they did it together.
  */
 function groupKey(e: GuildEvent) {
   switch (e.kind) {
@@ -292,9 +299,9 @@ function groupKey(e: GuildEvent) {
     case 'item':
       return `${e.kind}-${e.slug}`
     case 'boss':
-      return `boss-${e.boss}`
+      return `boss-${e.boss}${e.honorary ? `-${e.slug}` : ''}`
     case 'achievement':
-      return `achievement-${e.achievement}`
+      return `achievement-${e.achievement}${e.honorary ? `-${e.slug}` : ''}`
     case 'joined':
     case 'left':
       return e.kind

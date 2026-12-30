@@ -15,6 +15,13 @@ export const guildConfig = {
    */
   ranks: ['Guild Master'] as string[],
 
+  /**
+   * Honorary members: friends outside the guild, on any faction or ruleset, as "name-surname" from the game.
+   * They get a character page, a group of their own on the roster and lines in the feed, but aren't on leaderboards,
+   * firsts, crafting or in the member count. Someone who joins the guild counts as a member even if still listed here.
+   */
+  honorary: ['starius-gorgina'] as string[],
+
   /** Discord invite shown on the front page and in the footer. Leave empty to hide. */
   discordInvite: '',
 

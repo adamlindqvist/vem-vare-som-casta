@@ -186,15 +186,17 @@ export function diffCharacter(prev: State, c: Character, now: number): Event[] {
     }
   }
 
-  // Out in the world: Alliance killed, and killed by Alliance (the faction count includes battleground deaths).
+  // Out in the world: the other faction killed, and killed by them (the faction count includes battleground deaths).
   // Both in the same run make one line.
   if (c.counters) {
     const kills = prev.worldHk != null ? (c.counters[WORLD_HK] ?? 0) - prev.worldHk : 0
     const deaths = prev.deaths ? deathCounts(c.counters) : null
     const was = (k: string) => prev.deaths![k] ?? deaths![k]
     const ganked = deaths ? deaths.faction - was('faction') - (deaths.bg - was('bg')) : 0
-    if (kills > 0) out.push({ kind: 'worldkill', ...base, count: kills, ...(ganked > 0 && { died: ganked }) })
-    else if (ganked > 0) out.push({ kind: 'death', ...base, death: 'gank', count: ganked })
+    // Honorary members can be Alliance; then it's Horde they fight.
+    const foe = c.faction === 'Alliance' ? { foe: 'Horde' as const } : {}
+    if (kills > 0) out.push({ kind: 'worldkill', ...base, ...foe, count: kills, ...(ganked > 0 && { died: ganked }) })
+    else if (ganked > 0) out.push({ kind: 'death', ...base, ...foe, death: 'gank', count: ganked })
   }
 
   if (prev.stats && c.counters) {

@@ -38,13 +38,13 @@ async function fetchAchievement(id: number): Promise<Saved> {
   }
 }
 
-/** Who has each achievement, earliest first, by achievement id. */
+/** Who in the guild has each achievement, earliest first, by achievement id. Empty when only honorary members have it. */
 function holders(chars: Character[]) {
   const out = new Map<number, AchievementDetail['who']>()
   for (const c of chars) {
     for (const a of c.achievements?.completed ?? []) {
       const who = out.get(a.id) ?? []
-      who.push({ slug: c.slug, name: c.name, surname: c.surname, classId: c.classId, t: a.completedAt })
+      if (!c.honorary) who.push({ slug: c.slug, name: c.name, surname: c.surname, classId: c.classId, t: a.completedAt })
       out.set(a.id, who)
     }
   }
